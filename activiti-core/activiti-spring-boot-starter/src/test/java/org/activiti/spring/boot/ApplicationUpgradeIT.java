@@ -479,6 +479,9 @@ class ApplicationUpgradeIT {
 
         securityUtil.logInAs("admin");
         GetProcessDefinitionsPayload getProcessDefinitionsPayload = new GetProcessDefinitionsPayload();
+        getProcessDefinitionsPayload.setProcessDefinitionKeys(
+            Set.of(SINGLE_TASK_PROCESS_DEFINITION_KEY, MULTI_INSTANCE_PROCESS_DEFINITION_KEY)
+        );
         getProcessDefinitionsPayload.setLatestVersionOnly(true);
 
         //when
@@ -489,11 +492,6 @@ class ApplicationUpgradeIT {
 
         //then
         assertThat(result.getContent())
-            .filteredOn(
-                processDefinition ->
-                    processDefinition.getKey().equals(SINGLE_TASK_PROCESS_DEFINITION_KEY) ||
-                    processDefinition.getKey().equals(MULTI_INSTANCE_PROCESS_DEFINITION_KEY)
-            )
             .extracting(ProcessDefinition::getKey, ProcessDefinition::getVersion, ProcessDefinition::getAppVersion)
             .containsExactlyInAnyOrder(
                 tuple(
@@ -527,6 +525,9 @@ class ApplicationUpgradeIT {
         securityUtil.logInAs("admin");
 
         GetProcessDefinitionsPayload getProcessDefinitionsPayload = new GetProcessDefinitionsPayload();
+        getProcessDefinitionsPayload.setProcessDefinitionKeys(
+            Set.of(SINGLE_TASK_PROCESS_DEFINITION_KEY, MULTI_INSTANCE_PROCESS_DEFINITION_KEY)
+        );
         getProcessDefinitionsPayload.setLatestVersionOnly(false);
 
         //when
@@ -537,11 +538,6 @@ class ApplicationUpgradeIT {
 
         //then
         assertThat(result.getContent())
-            .filteredOn(
-                processDefinition ->
-                    processDefinition.getKey().equals(SINGLE_TASK_PROCESS_DEFINITION_KEY) ||
-                    processDefinition.getKey().equals(MULTI_INSTANCE_PROCESS_DEFINITION_KEY)
-            )
             .extracting(ProcessDefinition::getKey, ProcessDefinition::getVersion, ProcessDefinition::getAppVersion)
             .containsExactlyInAnyOrder(
                 tuple(MULTI_INSTANCE_PROCESS_DEFINITION_KEY, firstVersion, String.valueOf(firstVersion)),
