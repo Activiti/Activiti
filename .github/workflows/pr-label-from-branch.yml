@@ -21,7 +21,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Label PR from branch name
-        uses: Alfresco/alfresco-build-tools/.github/actions/github-pr-label-from-branch@16298278308f674c76542d61658da190e975e31c # v19.16.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/github-pr-label-from-branch@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
         with:
           mapping: |
             feat/: enhancement
