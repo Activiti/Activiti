@@ -774,13 +774,21 @@ public class TaskRuntimeMultiInstanceIT {
             "miParallelUserTasksAsync"
         );
         //then
+        securityUtil.logInAs("user");
+
+        //wait only for the async tasks to be created (pure, idempotent assertion)
         await().untilAsserted(() -> {
             securityUtil.logInAs("user");
 
-            List<Task> tasks = taskBaseRuntime.getTasks(processInstance);
+            assertThat(taskBaseRuntime.getTasks(processInstance))
+                .extracting(Task::getName)
+                .containsExactlyInAnyOrder("My Task 0", "My Task 1");
+        });
 
-            assertThat(tasks).extracting(Task::getName).containsExactlyInAnyOrder("My Task 0", "My Task 1");
+        List<Task> tasks = taskBaseRuntime.getTasks(processInstance);
 
+        //events are emitted asynchronously: await read-only assertions only
+        await().untilAsserted(() -> {
             assertActivityEvents(
                 "miTasks",
                 BPMNActivityEvent.ActivityEvents.ACTIVITY_STARTED,
@@ -798,10 +806,13 @@ public class TaskRuntimeMultiInstanceIT {
                     tuple(TaskRuntimeEvent.TaskEvents.TASK_CREATED, "My Task 1", processInstance.getId()),
                     tuple(TaskRuntimeEvent.TaskEvents.TASK_ASSIGNED, "My Task 1", processInstance.getId())
                 );
-            //complete first iteration: multi instance should not complete yet
-            localEventSource.clearEvents();
-            taskBaseRuntime.completeTask(tasks.get(0));
+        });
 
+        //complete first iteration: multi instance should not complete yet
+        localEventSource.clearEvents();
+        taskBaseRuntime.completeTask(tasks.getFirst());
+
+        await().untilAsserted(() -> {
             assertActivityEvents("miTasks", BPMNActivityEvent.ActivityEvents.ACTIVITY_COMPLETED);
 
             assertThat(localEventSource.getTaskEvents())
@@ -811,15 +822,21 @@ public class TaskRuntimeMultiInstanceIT {
                     event -> ((Task) event.getEntity()).getProcessInstanceId()
                 )
                 .containsExactly(
-                    tuple(TaskRuntimeEvent.TaskEvents.TASK_COMPLETED, tasks.get(0).getName(), processInstance.getId())
+                    tuple(
+                        TaskRuntimeEvent.TaskEvents.TASK_COMPLETED,
+                        tasks.getFirst().getName(),
+                        processInstance.getId()
+                    )
                 );
 
             assertThat(localEventSource.getProcessInstanceEvents()).isEmpty();
+        });
 
-            //complete second iteration: multi instance should complete
-            localEventSource.clearEvents();
-            taskBaseRuntime.completeTask(tasks.get(1));
+        //complete second iteration: multi instance should complete
+        localEventSource.clearEvents();
+        taskBaseRuntime.completeTask(tasks.get(1));
 
+        await().untilAsserted(() -> {
             assertActivityEvents("miTasks", BPMNActivityEvent.ActivityEvents.ACTIVITY_COMPLETED);
 
             assertThat(localEventSource.getTaskEvents())
@@ -837,6 +854,8 @@ public class TaskRuntimeMultiInstanceIT {
                 .containsExactlyInAnyOrder(
                     tuple(ProcessRuntimeEvent.ProcessEvents.PROCESS_COMPLETED, processInstance.getId())
                 );
+
+            securityUtil.logInAs("user");
 
             assertThat(taskBaseRuntime.getTasks(processInstance)).isEmpty();
         });
