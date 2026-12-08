@@ -28,19 +28,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: dependabot check
         id: dependabot
-        uses: Alfresco/alfresco-build-tools/.github/actions/github-pr-check-metadata@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/github-pr-check-metadata@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         with:
           gh-token: ${{ secrets.BOT_GITHUB_TOKEN }}
           actor: "dependabot[bot]"
           label: github_actions
       - name: pre-commit
-        uses: Alfresco/alfresco-build-tools/.github/actions/pre-commit@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/pre-commit@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         with:
           skip_checkout: true
       - name: Ensure SHA pinned actions
         uses: hyland/github-actions-ensure-sha-pinned-actions@9f71a10c9852b115cfcb146ec2d8d09e2b89593f # v2.1.1
       - name: Ensure all actions are covered by Dependabot
-        uses: Alfresco/alfresco-build-tools/.github/actions/dependabot-missing-actions-check@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/dependabot-missing-actions-check@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
 
   create-tag:
     runs-on: ubuntu-latest
@@ -60,12 +60,12 @@ jobs:
 
       # maven-tag runs Maven with --settings settings.xml, so its mirror needs Cloudsmith credentials.
       - name: Authenticate with Cloudsmith
-        uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/cloudsmith-auth@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         with:
           oidc-namespace: ${{ vars.CLOUDSMITH_NAMESPACE }}
           verify-auth: "true"
 
-      - uses: Alfresco/alfresco-build-tools/.github/actions/maven-tag@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+      - uses: Alfresco/alfresco-build-tools/.github/actions/maven-tag@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         id: tag
         with:
           java-version: "25"
@@ -149,18 +149,18 @@ jobs:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
 
       - name: Get branch name
-        uses: Alfresco/alfresco-build-tools/.github/actions/get-branch-name@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/get-branch-name@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
 
       - name: Configure propagation git author
         if: ${{ env.BRANCH_NAME == 'develop' }}
-        uses: Alfresco/alfresco-build-tools/.github/actions/configure-git-author@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/configure-git-author@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         with:
           username: ${{ vars.HXPS_GIT_USERNAME }}
           email: ${{ vars.HXPS_GIT_EMAIL }}
           global: "true"
 
       - name: Propagate
-        uses: Alfresco/alfresco-build-tools/.github/actions/jx-updatebot-pr@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/jx-updatebot-pr@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         if: ${{ env.BRANCH_NAME == 'develop' }}
         env:
           DEVELOPMENT_BRANCH: ${{ github.ref_name }}
@@ -188,6 +188,6 @@ jobs:
       contents: read
     steps:
       - name: Teams Notification
-        uses: Alfresco/alfresco-build-tools/.github/actions/send-teams-notification@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/send-teams-notification@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
         with:
           webhook-url: ${{ secrets.TEAMS_NOTIFICATION_WORKFLOW_WEBHOOK }}

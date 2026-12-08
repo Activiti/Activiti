@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   check:
-    uses: Alfresco/alfresco-build-tools/.github/workflows/pr-review-check.yml@89f740b969c2bbea6e99ecb57a6a68b5eb3a4342 # v19.17.0
+    uses: Alfresco/alfresco-build-tools/.github/workflows/pr-review-check.yml@4830389c264afb68f5a973a080492f9670abda96 # v19.20.0
     with:
       trigger-labels: '["CI", "preview", "skip-tests"]'
       milestone-name: 'Validating'
