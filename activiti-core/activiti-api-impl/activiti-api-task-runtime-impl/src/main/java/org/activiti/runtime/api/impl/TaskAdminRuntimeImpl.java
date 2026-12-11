@@ -247,7 +247,7 @@ public class TaskAdminRuntimeImpl implements TaskAdminRuntime {
         }
         try {
             return TaskAssignmentResult.success(taskId, task(taskId));
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException _) {
             return TaskAssignmentResult.success(taskId, null);
         }
     }

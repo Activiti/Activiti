@@ -37,8 +37,6 @@ public class TaskAssignmentResult {
     private ErrorType errorType;
     private String errorMessage;
 
-    public TaskAssignmentResult() {}
-
     public static TaskAssignmentResult success(String taskId, Task task) {
         TaskAssignmentResult result = new TaskAssignmentResult();
         result.setTaskId(taskId);
