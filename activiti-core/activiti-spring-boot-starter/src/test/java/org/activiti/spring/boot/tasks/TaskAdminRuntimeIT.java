@@ -17,6 +17,8 @@ package org.activiti.spring.boot.tasks;
 
 import static java.util.Collections.singletonMap;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -24,14 +26,19 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import org.activiti.api.process.model.ProcessInstance;
 import org.activiti.api.process.model.builders.ProcessPayloadBuilder;
 import org.activiti.api.process.model.builders.StartProcessPayloadBuilder;
 import org.activiti.api.process.runtime.ProcessAdminRuntime;
 import org.activiti.api.runtime.shared.query.Pageable;
 import org.activiti.api.task.model.Task;
+import org.activiti.api.task.model.builders.TaskPayloadBuilder;
+import org.activiti.api.task.model.events.TaskRuntimeEvent;
 import org.activiti.api.task.model.payloads.AssignTaskPayload;
+import org.activiti.api.task.model.payloads.AssignTasksPayload;
 import org.activiti.api.task.model.payloads.CompleteTaskPayload;
+import org.activiti.api.task.model.results.TaskAssignmentResult;
 import org.activiti.api.task.runtime.TaskAdminRuntime;
 import org.activiti.engine.delegate.event.ActivitiEventDispatcher;
 import org.activiti.engine.impl.TaskServiceImpl;
@@ -48,6 +55,7 @@ import org.activiti.engine.impl.persistence.entity.TaskEntityManagerImpl;
 import org.activiti.runtime.api.impl.TaskAdminRuntimeImpl;
 import org.activiti.spring.boot.security.util.SecurityUtil;
 import org.activiti.spring.boot.test.util.ProcessCleanUpUtil;
+import org.activiti.test.LocalEventSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -55,6 +63,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class TaskAdminRuntimeIT {
@@ -63,6 +74,12 @@ class TaskAdminRuntimeIT {
     class AutowiredITs {
 
         private static final String ADMIN = "admin";
+
+        private static final String INITIAL_ASSIGNEE = "user";
+
+        private static final String NEW_ASSIGNEE = "garth";
+
+        private static final String UNKNOWN_TASK_ID = "unknown-task-id";
 
         @Autowired
         private ProcessCleanUpUtil processCleanUpUtil;
@@ -75,6 +92,12 @@ class TaskAdminRuntimeIT {
 
         @Autowired
         private SecurityUtil securityUtil;
+
+        @Autowired
+        private LocalEventSource localEventSource;
+
+        @Autowired
+        private PlatformTransactionManager transactionManager;
 
         @BeforeEach
         void setUp() {
@@ -125,6 +148,110 @@ class TaskAdminRuntimeIT {
                 assertThat(t.getProcessInstanceId()).isEqualTo(processInstance.getId());
                 assertThat(t.getTaskDefinitionKey()).isEqualTo(taskDefinitionKey);
             });
+        }
+
+        @Test
+        void should_keepAssignedTasksAndReportFailures_when_listMixesOutcomes() {
+            Task taskA = startTask();
+            Task taskB = startTask();
+            Task suspendedTask = startTask();
+            processAdminRuntime.suspend(ProcessPayloadBuilder.suspend(suspendedTask.getProcessInstanceId()));
+
+            List<TaskAssignmentResult> results = taskAdminRuntime.assignMultipleWithResults(
+                new AssignTasksPayload(
+                    List.of(taskA.getId(), UNKNOWN_TASK_ID, suspendedTask.getId(), taskB.getId()),
+                    NEW_ASSIGNEE
+                )
+            );
+
+            assertThat(results)
+                .extracting(
+                    TaskAssignmentResult::getTaskId,
+                    TaskAssignmentResult::getStatus,
+                    TaskAssignmentResult::getErrorType
+                )
+                .containsExactly(
+                    tuple(taskA.getId(), TaskAssignmentResult.Status.SUCCESS, null),
+                    tuple(
+                        UNKNOWN_TASK_ID,
+                        TaskAssignmentResult.Status.FAILED,
+                        TaskAssignmentResult.ErrorType.NOT_FOUND
+                    ),
+                    tuple(
+                        suspendedTask.getId(),
+                        TaskAssignmentResult.Status.FAILED,
+                        TaskAssignmentResult.ErrorType.INVALID_STATE
+                    ),
+                    tuple(taskB.getId(), TaskAssignmentResult.Status.SUCCESS, null)
+                );
+            assertThat(results.getFirst().getTask().getAssignee()).isEqualTo(NEW_ASSIGNEE);
+            assertThat(taskAdminRuntime.task(taskA.getId()).getAssignee()).isEqualTo(NEW_ASSIGNEE);
+            assertThat(taskAdminRuntime.task(taskB.getId()).getAssignee()).isEqualTo(NEW_ASSIGNEE);
+            assertThat(taskAdminRuntime.task(suspendedTask.getId()).getAssignee()).isEqualTo(INITIAL_ASSIGNEE);
+        }
+
+        @Test
+        void should_keepAssignedTasks_when_calledInsideAnOuterTransaction() {
+            Task taskA = startTask();
+            Task taskB = startTask();
+
+            List<TaskAssignmentResult> results = new TransactionTemplate(transactionManager).execute(status ->
+                taskAdminRuntime.assignMultipleWithResults(
+                    new AssignTasksPayload(List.of(taskA.getId(), UNKNOWN_TASK_ID, taskB.getId()), NEW_ASSIGNEE)
+                )
+            );
+
+            assertThat(results)
+                .extracting(TaskAssignmentResult::getStatus)
+                .containsExactly(
+                    TaskAssignmentResult.Status.SUCCESS,
+                    TaskAssignmentResult.Status.FAILED,
+                    TaskAssignmentResult.Status.SUCCESS
+                );
+            assertThat(taskAdminRuntime.task(taskA.getId()).getAssignee()).isEqualTo(NEW_ASSIGNEE);
+            assertThat(taskAdminRuntime.task(taskB.getId()).getAssignee()).isEqualTo(NEW_ASSIGNEE);
+        }
+
+        @Test
+        void should_publishAssignedEventsOnlyForAssignedTasks_when_listMixesOutcomes() {
+            Task taskA = startTask();
+            Task taskB = startTask();
+            localEventSource.clearEvents();
+
+            taskAdminRuntime.assignMultipleWithResults(
+                new AssignTasksPayload(List.of(taskA.getId(), UNKNOWN_TASK_ID, taskB.getId()), NEW_ASSIGNEE)
+            );
+
+            assertThat(localEventSource.getEvents(TaskRuntimeEvent.TaskEvents.TASK_ASSIGNED))
+                .extracting(event -> ((Task) event.getEntity()).getId())
+                .containsExactly(taskA.getId(), taskB.getId());
+        }
+
+        @Test
+        void should_denyBulkAssignment_when_userIsNotAdmin() {
+            Task task = startTask();
+            securityUtil.logInAs(INITIAL_ASSIGNEE);
+
+            Throwable throwable = catchThrowable(() ->
+                taskAdminRuntime.assignMultipleWithResults(new AssignTasksPayload(List.of(task.getId()), NEW_ASSIGNEE))
+            );
+
+            assertThat(throwable).isInstanceOf(AccessDeniedException.class);
+            securityUtil.logInAs(ADMIN);
+            assertThat(taskAdminRuntime.task(task.getId()).getAssignee()).isEqualTo(INITIAL_ASSIGNEE);
+        }
+
+        private Task startTask() {
+            ProcessInstance processInstance = processAdminRuntime.start(
+                ProcessPayloadBuilder.start().withProcessDefinitionKey("Process_at2zjUes").build()
+            );
+            return taskAdminRuntime
+                .tasks(
+                    Pageable.of(0, 1),
+                    TaskPayloadBuilder.tasks().withProcessInstanceId(processInstance.getId()).build()
+                )
+                .getContent()
+                .getFirst();
         }
     }
 
