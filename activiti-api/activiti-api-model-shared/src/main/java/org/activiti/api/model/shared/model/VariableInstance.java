@@ -27,4 +27,8 @@ public interface VariableInstance {
     boolean isTaskVariable();
 
     <T> T getValue();
+
+    boolean hasValue();
+
+    void clearValue();
 }
