@@ -15,6 +15,7 @@
  */
 package org.activiti.api.process.model.payloads;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -54,6 +55,16 @@ public class MessageEventPayload implements Payload {
 
     public void setBusinessKey(String businessKey) {
         this.businessKey = businessKey;
+    }
+
+    public boolean hasVariables() {
+        return variables != null && !variables.isEmpty();
+    }
+
+    public void clearVariables() {
+        if (variables != null) {
+            variables = new HashMap<>();
+        }
     }
 
     public void setVariables(Map<String, Object> variables) {

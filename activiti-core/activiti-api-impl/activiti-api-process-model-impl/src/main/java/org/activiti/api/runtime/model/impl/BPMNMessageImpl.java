@@ -38,6 +38,18 @@ public class BPMNMessageImpl extends BPMNElementImpl implements BPMNMessage {
     }
 
     @Override
+    public boolean hasVariables() {
+        return messagePayload != null && messagePayload.hasVariables();
+    }
+
+    @Override
+    public void clearVariables() {
+        if (messagePayload != null) {
+            messagePayload.clearVariables();
+        }
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) {
             return true;

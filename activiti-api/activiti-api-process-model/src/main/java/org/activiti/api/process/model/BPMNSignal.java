@@ -19,4 +19,8 @@ import org.activiti.api.process.model.payloads.SignalPayload;
 
 public interface BPMNSignal extends BPMNElement {
     SignalPayload getSignalPayload();
+
+    boolean hasVariables();
+
+    void clearVariables();
 }

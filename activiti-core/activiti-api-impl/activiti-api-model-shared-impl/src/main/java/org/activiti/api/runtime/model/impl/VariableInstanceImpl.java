@@ -74,6 +74,16 @@ public class VariableInstanceImpl<T> implements VariableInstance {
     }
 
     @Override
+    public boolean hasValue() {
+        return value != null;
+    }
+
+    @Override
+    public void clearValue() {
+        value = null;
+    }
+
+    @Override
     public String toString() {
         return (
             "VariableInstanceImpl{" +

@@ -63,4 +63,12 @@ public interface IntegrationContext {
     <T> T getOutBoundVariable(String name, Class<T> type);
 
     boolean hasEphemeralVariables();
+
+    boolean hasInboundVariables();
+
+    boolean hasOutboundVariables();
+
+    void clearInBoundVariables();
+
+    void clearOutBoundVariables();
 }
