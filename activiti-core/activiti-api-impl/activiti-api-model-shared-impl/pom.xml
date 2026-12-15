@@ -9,6 +9,9 @@
   </parent>
   <artifactId>activiti-api-model-shared-impl</artifactId>
   <name>Activiti :: API :: Common Model Implementation</name>
+  <properties>
+    <mockito.agent.arg/>
+  </properties>
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -43,11 +46,6 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.mockito</groupId>
-      <artifactId>mockito-core</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
