@@ -27,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.stream.IntStream;
 import org.activiti.api.process.model.ProcessInstance;
 import org.activiti.api.process.model.builders.ProcessPayloadBuilder;
 import org.activiti.api.process.model.builders.StartProcessPayloadBuilder;
@@ -80,6 +81,8 @@ class TaskAdminRuntimeIT {
         private static final String NEW_ASSIGNEE = "garth";
 
         private static final String UNKNOWN_TASK_ID = "unknown-task-id";
+
+        private static final int LARGE_BATCH_SIZE = 1000;
 
         @Autowired
         private ProcessCleanUpUtil processCleanUpUtil;
@@ -154,12 +157,22 @@ class TaskAdminRuntimeIT {
         void should_keepAssignedTasksAndReportFailures_when_listMixesOutcomes() {
             Task taskA = startTask();
             Task taskB = startTask();
+            Task completedTask = startTask();
+            taskAdminRuntime.complete(TaskPayloadBuilder.complete().withTaskId(completedTask.getId()).build());
             Task suspendedTask = startTask();
             processAdminRuntime.suspend(ProcessPayloadBuilder.suspend(suspendedTask.getProcessInstanceId()));
+            assertThat(taskA.getAssignee()).isEqualTo(INITIAL_ASSIGNEE);
 
             List<TaskAssignmentResult> results = taskAdminRuntime.assignMultipleWithResults(
                 new AssignTasksPayload(
-                    List.of(taskA.getId(), UNKNOWN_TASK_ID, suspendedTask.getId(), taskB.getId()),
+                    List.of(
+                        taskA.getId(),
+                        UNKNOWN_TASK_ID,
+                        completedTask.getId(),
+                        suspendedTask.getId(),
+                        taskB.getId(),
+                        taskA.getId()
+                    ),
                     NEW_ASSIGNEE
                 )
             );
@@ -174,6 +187,11 @@ class TaskAdminRuntimeIT {
                     tuple(taskA.getId(), TaskAssignmentResult.Status.SUCCESS, null),
                     tuple(
                         UNKNOWN_TASK_ID,
+                        TaskAssignmentResult.Status.FAILED,
+                        TaskAssignmentResult.ErrorType.NOT_FOUND
+                    ),
+                    tuple(
+                        completedTask.getId(),
                         TaskAssignmentResult.Status.FAILED,
                         TaskAssignmentResult.ErrorType.NOT_FOUND
                     ),
@@ -219,12 +237,60 @@ class TaskAdminRuntimeIT {
             localEventSource.clearEvents();
 
             taskAdminRuntime.assignMultipleWithResults(
-                new AssignTasksPayload(List.of(taskA.getId(), UNKNOWN_TASK_ID, taskB.getId()), NEW_ASSIGNEE)
+                new AssignTasksPayload(
+                    List.of(taskA.getId(), UNKNOWN_TASK_ID, taskB.getId(), taskA.getId()),
+                    NEW_ASSIGNEE
+                )
             );
 
             assertThat(localEventSource.getEvents(TaskRuntimeEvent.TaskEvents.TASK_ASSIGNED))
                 .extracting(event -> ((Task) event.getEntity()).getId())
                 .containsExactly(taskA.getId(), taskB.getId());
+        }
+
+        @Test
+        void should_reportSuccessWithoutAssignedEvent_when_taskIsAlreadyAssignedToTargetUser() {
+            Task task = startTask();
+            localEventSource.clearEvents();
+
+            List<TaskAssignmentResult> results = taskAdminRuntime.assignMultipleWithResults(
+                new AssignTasksPayload(List.of(task.getId()), INITIAL_ASSIGNEE)
+            );
+
+            assertThat(results)
+                .extracting(TaskAssignmentResult::getStatus, result -> result.getTask().getAssignee())
+                .containsExactly(tuple(TaskAssignmentResult.Status.SUCCESS, INITIAL_ASSIGNEE));
+            assertThat(localEventSource.getEvents(TaskRuntimeEvent.TaskEvents.TASK_ASSIGNED)).isEmpty();
+        }
+
+        @Test
+        void should_assignEveryTaskInFirstSeenOrder_when_requestHasOneThousandTasks() {
+            List<Task> tasks = IntStream.range(0, LARGE_BATCH_SIZE)
+                .mapToObj(index -> startTask())
+                .toList();
+            List<String> taskIds = tasks.stream().map(Task::getId).toList();
+            localEventSource.clearEvents();
+
+            List<TaskAssignmentResult> results = taskAdminRuntime.assignMultipleWithResults(
+                new AssignTasksPayload(taskIds, NEW_ASSIGNEE)
+            );
+
+            assertThat(results).extracting(TaskAssignmentResult::getTaskId).containsExactlyElementsOf(taskIds);
+            assertThat(results).allSatisfy(result -> {
+                assertThat(result.getStatus()).isEqualTo(TaskAssignmentResult.Status.SUCCESS);
+                assertThat(result.getTask().getAssignee()).isEqualTo(NEW_ASSIGNEE);
+            });
+            assertThat(localEventSource.getEvents(TaskRuntimeEvent.TaskEvents.TASK_ASSIGNED))
+                .extracting(event -> ((Task) event.getEntity()).getId())
+                .containsExactlyElementsOf(taskIds);
+            tasks.forEach(task ->
+                processAdminRuntime.delete(
+                    ProcessPayloadBuilder.delete()
+                        .withProcessInstanceId(task.getProcessInstanceId())
+                        .withReason("test clean up")
+                        .build()
+                )
+            );
         }
 
         @Test
