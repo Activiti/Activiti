@@ -287,6 +287,7 @@ public class TaskRuntimeImpl implements TaskRuntime {
         }
         task.setParentTaskId(createTaskPayload.getParentTaskId());
         task.setFormKey(createTaskPayload.getFormKey());
+        task.setProcessInstanceId(createTaskPayload.getProcessInstanceId());
         task.setOwner(securityManager.getAuthenticatedUserId());
         taskService.saveTask(task);
         if (createTaskPayload.getCandidateGroups() != null && !createTaskPayload.getCandidateGroups().isEmpty()) {

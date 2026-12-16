@@ -32,6 +32,7 @@ public class CreateTaskPayload implements Payload {
     private List<String> candidateUsers;
     private String parentTaskId;
     private String formKey;
+    private String processInstanceId;
 
     public CreateTaskPayload() {
         this.id = UUID.randomUUID().toString();
@@ -48,6 +49,32 @@ public class CreateTaskPayload implements Payload {
         String parentTaskId,
         String formKey
     ) {
+        this(
+            name,
+            description,
+            dueDate,
+            priority,
+            assignee,
+            candidateGroups,
+            candidateUsers,
+            parentTaskId,
+            formKey,
+            null
+        );
+    }
+
+    public CreateTaskPayload(
+        String name,
+        String description,
+        Date dueDate,
+        int priority,
+        String assignee,
+        List<String> candidateGroups,
+        List<String> candidateUsers,
+        String parentTaskId,
+        String formKey,
+        String processInstanceId
+    ) {
         this();
         this.name = name;
         this.description = description;
@@ -58,6 +85,7 @@ public class CreateTaskPayload implements Payload {
         this.candidateUsers = candidateUsers;
         this.parentTaskId = parentTaskId;
         this.formKey = formKey;
+        this.processInstanceId = processInstanceId;
     }
 
     @Override
@@ -119,6 +147,14 @@ public class CreateTaskPayload implements Payload {
 
     public void setFormKey(String formKey) {
         this.formKey = formKey;
+    }
+
+    public String getProcessInstanceId() {
+        return processInstanceId;
+    }
+
+    public void setProcessInstanceId(String processInstanceId) {
+        this.processInstanceId = processInstanceId;
     }
 
     public List<String> getCandidateGroups() {
