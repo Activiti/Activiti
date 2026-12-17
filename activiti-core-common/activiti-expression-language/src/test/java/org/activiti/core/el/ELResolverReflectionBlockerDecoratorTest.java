@@ -20,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ELResolverReflectionBlockerDecoratorTest {
 
@@ -63,5 +65,68 @@ class ELResolverReflectionBlockerDecoratorTest {
             .as("Using Reflection in an expression")
             .isThrownBy(() -> expressionResolver.resolveExpression(expressionString, availableVariables, Object.class))
             .withMessage("Illegal use of Reflection in a JUEL Expression");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            "${x[\"class\"]}",
+            "${x['class']}",
+            "${x.class}",
+            "${x[y]}",
+            "${x[\"class\"].name}",
+            "${x[\"class\"].forName(\"java.util.ArrayList\").newInstance()}",
+            "${x.getClass()}",
+            "#{x[\"class\"]}",
+        }
+    )
+    void should_throwException_when_classIsReadAsProperty(String expression) {
+        Map<String, Object> variables = Map.of("x", "s", "y", "class");
+        ExpressionResolver expressionResolver = new JuelExpressionResolver();
+
+        assertThatExceptionOfType(RuntimeException.class).isThrownBy(() ->
+            expressionResolver.resolveExpression(expression, variables, Object.class)
+        );
+    }
+
+    @Test
+    void should_returnMapEntry_when_mapHasKeyNamedClass() {
+        ExpressionResolver expressionResolver = new JuelExpressionResolver();
+
+        Object value = expressionResolver.resolveExpression(
+            "${x[\"class\"]}",
+            Map.of("x", Map.of("class", "A")),
+            Object.class
+        );
+
+        assertThat(value).isEqualTo("A");
+    }
+
+    @Test
+    void should_resolveBeanProperty_when_propertyIsNotClass() {
+        ExpressionResolver expressionResolver = new JuelExpressionResolver();
+
+        Object value = expressionResolver.resolveExpression(
+            "${x.message}",
+            Map.of("x", new IllegalStateException("boom")),
+            Object.class
+        );
+
+        assertThat(value).isEqualTo("boom");
+    }
+
+    @Test
+    void should_allowClassProperty_when_escapeHatchPropertyIsSet() {
+        System.setProperty(ELResolverReflectionBlockerDecorator.ALLOW_CLASS_ACCESS_PROPERTY, "true");
+        try {
+            Object value = new JuelExpressionResolver().resolveExpression(
+                "${x[\"class\"]}",
+                Map.of("x", "s"),
+                Object.class
+            );
+            assertThat(value).isEqualTo(String.class);
+        } finally {
+            System.clearProperty(ELResolverReflectionBlockerDecorator.ALLOW_CLASS_ACCESS_PROPERTY);
+        }
     }
 }
