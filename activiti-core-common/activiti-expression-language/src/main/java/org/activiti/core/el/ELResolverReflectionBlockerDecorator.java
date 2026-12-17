@@ -34,12 +34,8 @@ import java.util.stream.Collectors;
  *   <li>a base or a result that is a {@link Class}, {@link ClassLoader}, {@link Module} or a
  *       {@code java.lang.reflect} type is rejected.</li>
  * </ul>
- * Setting the system property {@value #ALLOW_CLASS_ACCESS_PROPERTY} to {@code true} restores the former behavior
- * for property reads (escape hatch for existing models; not recommended).
  */
 public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
-
-    public static final String ALLOW_CLASS_ACCESS_PROPERTY = "activiti.el.allowClassAccess";
 
     private static final String JAVA_REFLECTION_PACKAGE = "java.lang.reflect";
     private static final String CLASS_PROPERTY = "class";
@@ -56,7 +52,7 @@ public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
 
     @Override
     public Object getValue(ELContext context, Object base, Object property) {
-        if (base == null || Boolean.getBoolean(ALLOW_CLASS_ACCESS_PROPERTY)) {
+        if (base == null) {
             return super.getValue(context, base, property);
         }
         rejectReflectionBase(base);

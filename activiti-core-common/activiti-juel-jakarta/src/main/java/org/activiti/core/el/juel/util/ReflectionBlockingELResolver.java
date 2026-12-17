@@ -22,11 +22,9 @@ import jakarta.el.ELContext;
  * {@link BeanELResolver} that rejects the {@code class} property and any {@link Class}, {@link ClassLoader},
  * {@link Module} or {@code java.lang.reflect} object, as a base or as a result, so expressions cannot obtain
  * a {@link Class} through a property read or a method call.
- * Setting the system property {@code activiti.el.allowClassAccess} to {@code true} disables the guard.
  */
 class ReflectionBlockingELResolver extends BeanELResolver {
 
-    private static final String ALLOW_CLASS_ACCESS_PROPERTY = "activiti.el.allowClassAccess";
     private static final String MESSAGE = "Illegal use of Reflection in a JUEL Expression";
 
     ReflectionBlockingELResolver(boolean readOnly) {
@@ -35,7 +33,7 @@ class ReflectionBlockingELResolver extends BeanELResolver {
 
     @Override
     public Object getValue(ELContext context, Object base, Object property) {
-        if (base == null || Boolean.getBoolean(ALLOW_CLASS_ACCESS_PROPERTY)) {
+        if (base == null) {
             return super.getValue(context, base, property);
         }
         rejectIf(isReflectionType(base) || "class".equals(property));
@@ -44,7 +42,7 @@ class ReflectionBlockingELResolver extends BeanELResolver {
 
     @Override
     public Object invoke(ELContext context, Object base, Object method, Class<?>[] paramTypes, Object[] params) {
-        if (base == null || Boolean.getBoolean(ALLOW_CLASS_ACCESS_PROPERTY)) {
+        if (base == null) {
             return super.invoke(context, base, method, paramTypes, params);
         }
         rejectIf(isReflectionType(base) || "getClass".equals(method));

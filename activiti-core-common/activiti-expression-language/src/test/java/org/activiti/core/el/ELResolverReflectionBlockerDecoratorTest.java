@@ -114,19 +114,4 @@ class ELResolverReflectionBlockerDecoratorTest {
 
         assertThat(value).isEqualTo("boom");
     }
-
-    @Test
-    void should_allowClassProperty_when_escapeHatchPropertyIsSet() {
-        System.setProperty(ELResolverReflectionBlockerDecorator.ALLOW_CLASS_ACCESS_PROPERTY, "true");
-        try {
-            Object value = new JuelExpressionResolver().resolveExpression(
-                "${x[\"class\"]}",
-                Map.of("x", "s"),
-                Object.class
-            );
-            assertThat(value).isEqualTo(String.class);
-        } finally {
-            System.clearProperty(ELResolverReflectionBlockerDecorator.ALLOW_CLASS_ACCESS_PROPERTY);
-        }
-    }
 }
