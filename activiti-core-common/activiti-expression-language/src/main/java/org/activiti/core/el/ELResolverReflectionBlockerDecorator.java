@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 /**
  * {@link ELResolverDecorator} that blocks reflection and native calls in expressions.
  * <p>
- * Both property reads ({@code x["class"]}) and method calls ({@code x.getClass()}) are guarded:
+ * Both property reads and method calls are guarded:
  * <ul>
  *   <li>only {@code toString}, {@code equals} and {@code hashCode} are allowed from {@link Object};
  *       the {@code class} property and the other {@link Object} methods are rejected;</li>

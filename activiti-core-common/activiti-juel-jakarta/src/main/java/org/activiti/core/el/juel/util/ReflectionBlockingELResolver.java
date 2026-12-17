@@ -20,8 +20,8 @@ import jakarta.el.ELContext;
 
 /**
  * {@link BeanELResolver} that rejects the {@code class} property and any {@link Class}, {@link ClassLoader},
- * {@link Module} or {@code java.lang.reflect} object, as a base or as a result, so expressions cannot reach
- * {@code Class.forName(..)} through e.g. {@code x["class"]}.
+ * {@link Module} or {@code java.lang.reflect} object, as a base or as a result, so expressions cannot obtain
+ * a {@link Class} through a property read or a method call.
  * Setting the system property {@code activiti.el.allowClassAccess} to {@code true} disables the guard.
  */
 class ReflectionBlockingELResolver extends BeanELResolver {
