@@ -31,7 +31,6 @@ public class ReflectionBlockingELResolver extends ReflectionResultCheckingELReso
 
     @Override
     public Object getValue(ELContext context, Object base, Object property) {
-        ReflectionGuard.rejectBase(base);
         if (base != null) {
             ReflectionGuard.rejectMember(property, "class");
         }
@@ -39,14 +38,7 @@ public class ReflectionBlockingELResolver extends ReflectionResultCheckingELReso
     }
 
     @Override
-    public void setValue(ELContext context, Object base, Object property, Object value) {
-        ReflectionGuard.rejectBase(base);
-        super.setValue(context, base, property, value);
-    }
-
-    @Override
     public Object invoke(ELContext context, Object base, Object method, Class<?>[] paramTypes, Object[] params) {
-        ReflectionGuard.rejectBase(base);
         if (base != null) {
             ReflectionGuard.rejectMember(method, "getClass");
         }

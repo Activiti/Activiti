@@ -19,8 +19,8 @@ import jakarta.el.ELContext;
 import jakarta.el.ELResolver;
 
 /**
- * Wraps a resolver and rejects reflection objects ({@link ReflectionGuard}) returned from it, so a {@code Class}
- * stored in a map, list or array cannot be handed to an expression. Entries with any other value, including a
+ * Wraps a resolver and rejects reflection objects ({@link ReflectionGuard}) used as its base or returned from it,
+ * so a {@code Class} stored in a map, list or array cannot be handed to an expression. Entries with any other value, including a
  * key named {@code class}, resolve as before.
  */
 public class ReflectionResultCheckingELResolver extends ELResolver {
@@ -33,12 +33,14 @@ public class ReflectionResultCheckingELResolver extends ELResolver {
 
     @Override
     public Object getValue(ELContext context, Object base, Object property) {
+        ReflectionGuard.rejectBase(base);
         Object result = delegate.getValue(context, base, property);
         return base == null ? result : ReflectionGuard.rejectResult(result);
     }
 
     @Override
     public Object invoke(ELContext context, Object base, Object method, Class<?>[] paramTypes, Object[] params) {
+        ReflectionGuard.rejectBase(base);
         Object result = delegate.invoke(context, base, method, paramTypes, params);
         return base == null ? result : ReflectionGuard.rejectResult(result);
     }
@@ -50,7 +52,13 @@ public class ReflectionResultCheckingELResolver extends ELResolver {
 
     @Override
     public void setValue(ELContext context, Object base, Object property, Object value) {
+        ReflectionGuard.rejectBase(base);
         delegate.setValue(context, base, property, value);
+    }
+
+    @Override
+    public <T> T convertToType(ELContext context, Object obj, Class<T> targetType) {
+        return delegate.convertToType(context, obj, targetType);
     }
 
     @Override
