@@ -181,6 +181,28 @@ class SimpleResolverReflectionTest {
         assertThat(result).isEqualTo(42);
     }
 
+    @Test
+    void should_rejectReflectionMethodMappedAsFunction() throws Exception {
+        SimpleContext context = new SimpleContext(new SimpleResolver());
+        context.setFunction("c", "forName", Class.class.getMethod("forName", String.class));
+
+        assertThatThrownBy(() ->
+            factory
+                .createValueExpression(context, "${c:forName('java.util.ArrayList')}", Object.class)
+                .getValue(context)
+        ).hasMessageContaining("Reflection");
+    }
+
+    @Test
+    void should_stillInvokeOrdinaryMappedFunction() throws Exception {
+        SimpleContext context = new SimpleContext(new SimpleResolver());
+        context.setFunction("n", "parse", Integer.class.getMethod("parseInt", String.class));
+
+        assertThat(
+            factory.createValueExpression(context, "${n:parse('42')}", Object.class).getValue(context)
+        ).isEqualTo(42);
+    }
+
     static class Holder {
 
         private String value;

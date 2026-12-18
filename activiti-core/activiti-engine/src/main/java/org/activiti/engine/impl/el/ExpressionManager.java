@@ -133,7 +133,7 @@ public class ExpressionManager {
         CompositeELResolver elResolver = new CompositeELResolver();
         elResolver.add(new VariableScopeElResolver(variableScope));
         if (customELResolvers != null) {
-            customELResolvers.forEach(elResolver::add);
+            customELResolvers.forEach(custom -> elResolver.add(new ReflectionResultCheckingELResolver(custom)));
         }
         addBeansResolver(elResolver);
         addBaseResolvers(elResolver);

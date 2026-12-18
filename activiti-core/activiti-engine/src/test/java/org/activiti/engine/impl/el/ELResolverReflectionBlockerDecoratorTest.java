@@ -18,7 +18,9 @@ package org.activiti.engine.impl.el;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import jakarta.el.BeanELResolver;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import org.activiti.engine.ActivitiException;
 import org.activiti.engine.delegate.Expression;
@@ -74,6 +76,24 @@ public class ELResolverReflectionBlockerDecoratorTest {
         //then
         assertThatExceptionOfType(ActivitiException.class)
             .as("Using Reflection in an expression")
+            .isThrownBy(() ->
+                expression.getValue(expressionManager, new DefaultDelegateInterceptor(), availableVariables)
+            )
+            .withCauseInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    public void should_throwException_when_customBeanResolverReturnsClass() {
+        //given
+        Map<String, Object> availableVariables = Collections.singletonMap("name", "jon doe");
+        ExpressionManager expressionManager = new ExpressionManager();
+        expressionManager.setCustomELResolvers(List.of(new BeanELResolver()));
+
+        //when
+        Expression expression = expressionManager.createExpression("${name.class}");
+
+        //then
+        assertThatExceptionOfType(ActivitiException.class)
             .isThrownBy(() ->
                 expression.getValue(expressionManager, new DefaultDelegateInterceptor(), availableVariables)
             )
