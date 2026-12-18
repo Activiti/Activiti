@@ -119,9 +119,10 @@ class ELResolverReflectionBlockerDecoratorTest {
     @ValueSource(strings = { "${m['type']}", "#{m['type']}", "${l[0]}" })
     void should_throwException_when_classIsStoredInMapOrList(String expression) {
         Map<String, Object> variables = Map.of("m", Map.of("type", String.class), "l", java.util.List.of(String.class));
+        ExpressionResolver expressionResolver = new JuelExpressionResolver();
 
         assertThatExceptionOfType(RuntimeException.class)
-            .isThrownBy(() -> new JuelExpressionResolver().resolveExpression(expression, variables, Object.class))
+            .isThrownBy(() -> expressionResolver.resolveExpression(expression, variables, Object.class))
             .withMessageContaining("Reflection");
     }
 

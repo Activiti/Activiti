@@ -136,5 +136,9 @@ class SimpleResolverReflectionTest {
     static class Holder {
 
         private String value;
+
+        String getValue() {
+            return value;
+        }
     }
 }
