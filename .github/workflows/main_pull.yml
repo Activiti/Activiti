@@ -89,8 +89,7 @@ jobs:
 
       - uses: ./.github/actions/maven-build-and-analyze
         with:
-          # Only same-repository PRs or manually triggered runs can receive the Sonar token.
-          sonar-token: ${{ github.secret_source != 'None' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SONAR_TOKEN || '' }}
+          sonar-token: ${{ secrets.SONAR_TOKEN }}
 
   publish:
     runs-on: ubuntu-latest
