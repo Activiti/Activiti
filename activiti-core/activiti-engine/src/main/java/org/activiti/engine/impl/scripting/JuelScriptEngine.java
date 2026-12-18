@@ -118,11 +118,7 @@ public class JuelScriptEngine extends AbstractScriptEngine implements Compilable
         compositeResolver.add(new ReflectionResultCheckingELResolver(new MapELResolver()));
         compositeResolver.add(new ReflectionResultCheckingELResolver(new CustomMapperJsonNodeELResolver()));
         compositeResolver.add(new ResourceBundleELResolver());
-        compositeResolver.add(
-            new ReflectionResultCheckingELResolver(
-                new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue")
-            )
-        );
+        compositeResolver.add(new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue"));
         compositeResolver.add(new ELResolverReflectionBlockerDecorator(new BeanELResolver()));
         return compositeResolver;
     }

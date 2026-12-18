@@ -154,11 +154,7 @@ public class ExpressionManager {
         elResolver.add(new ReflectionResultCheckingELResolver(new ListELResolver()));
         elResolver.add(new ReflectionResultCheckingELResolver(new MapELResolver()));
         elResolver.add(new ReflectionResultCheckingELResolver(new CustomMapperJsonNodeELResolver()));
-        elResolver.add(
-            new ReflectionResultCheckingELResolver(
-                new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue")
-            )
-        ); // TODO: needs verification
+        elResolver.add(new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue"));
         elResolver.add(new ELResolverReflectionBlockerDecorator(new BeanELResolver()));
     }
 
