@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import org.activiti.core.el.juel.util.ReflectionBlockingELResolver;
 import org.activiti.core.el.juel.util.ReflectionGuard;
 
 /**
@@ -38,7 +39,6 @@ import org.activiti.core.el.juel.util.ReflectionGuard;
  */
 public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
 
-    private static final String CLASS_PROPERTY = "class";
     private static final Predicate<Method> IS_FINAL = method -> Modifier.isFinal(method.getModifiers());
     private static final Predicate<Method> IS_NATIVE = method -> Modifier.isNative(method.getModifiers());
     private static final Set<String> NATIVE_METHODS = Arrays.stream(Object.class.getMethods())
@@ -47,35 +47,15 @@ public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
         .collect(Collectors.toSet());
 
     public ELResolverReflectionBlockerDecorator(ELResolver resolver) {
-        super(resolver);
-    }
-
-    @Override
-    public Object getValue(ELContext context, Object base, Object property) {
-        if (base == null) {
-            return super.getValue(context, base, property);
-        }
-        ReflectionGuard.rejectBase(base);
-        ReflectionGuard.rejectMember(property, CLASS_PROPERTY);
-        return ReflectionGuard.rejectResult(super.getValue(context, base, property));
-    }
-
-    @Override
-    public void setValue(ELContext context, Object base, Object property, Object value) {
-        ReflectionGuard.rejectBase(base);
-        super.setValue(context, base, property, value);
+        super(new ReflectionBlockingELResolver(resolver));
     }
 
     @Override
     public Object invoke(ELContext context, Object base, Object method, Class<?>[] paramTypes, Object[] params) {
-        if (base == null) {
-            return super.invoke(context, base, method, paramTypes, params);
-        }
         ReflectionGuard.rejectBase(base);
-
-        if (NATIVE_METHODS.contains(method)) {
+        if (base != null && NATIVE_METHODS.contains(method)) {
             throw new IllegalArgumentException("Illegal use of Native Method in a JUEL Expression");
         }
-        return ReflectionGuard.rejectResult(super.invoke(context, base, method, paramTypes, params));
+        return super.invoke(context, base, method, paramTypes, params);
     }
 }

@@ -15,28 +15,27 @@
  */
 package org.activiti.core.el.juel.util;
 
-import jakarta.el.BeanELResolver;
 import jakarta.el.ELContext;
+import jakarta.el.ELResolver;
 
 /**
- * {@link BeanELResolver} that rejects the {@code class} property and any {@link Class}, {@link ClassLoader},
- * {@link Module} or {@code java.lang.reflect} object, as a base or as a result, so expressions cannot obtain
- * a {@link Class} through a property read, a property write or a method call.
+ * Wraps a resolver and rejects the {@code class} property, {@code getClass} and any {@link Class},
+ * {@link ClassLoader}, {@link Module} or {@code java.lang.reflect} object, as a base or as a result, so expressions
+ * cannot obtain a {@link Class} through a property read, a property write or a method call.
  */
-class ReflectionBlockingELResolver extends BeanELResolver {
+public class ReflectionBlockingELResolver extends ReflectionResultCheckingELResolver {
 
-    ReflectionBlockingELResolver(boolean readOnly) {
-        super(readOnly);
+    public ReflectionBlockingELResolver(ELResolver delegate) {
+        super(delegate);
     }
 
     @Override
     public Object getValue(ELContext context, Object base, Object property) {
-        if (base == null) {
-            return super.getValue(context, base, property);
-        }
         ReflectionGuard.rejectBase(base);
-        ReflectionGuard.rejectMember(property, "class");
-        return ReflectionGuard.rejectResult(super.getValue(context, base, property));
+        if (base != null) {
+            ReflectionGuard.rejectMember(property, "class");
+        }
+        return super.getValue(context, base, property);
     }
 
     @Override
@@ -47,11 +46,10 @@ class ReflectionBlockingELResolver extends BeanELResolver {
 
     @Override
     public Object invoke(ELContext context, Object base, Object method, Class<?>[] paramTypes, Object[] params) {
-        if (base == null) {
-            return super.invoke(context, base, method, paramTypes, params);
-        }
         ReflectionGuard.rejectBase(base);
-        ReflectionGuard.rejectMember(method, "getClass");
-        return ReflectionGuard.rejectResult(super.invoke(context, base, method, paramTypes, params));
+        if (base != null) {
+            ReflectionGuard.rejectMember(method, "getClass");
+        }
+        return super.invoke(context, base, method, paramTypes, params);
     }
 }

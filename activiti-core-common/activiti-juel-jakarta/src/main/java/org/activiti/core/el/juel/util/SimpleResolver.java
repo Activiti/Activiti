@@ -16,6 +16,7 @@
 package org.activiti.core.el.juel.util;
 
 import jakarta.el.ArrayELResolver;
+import jakarta.el.BeanELResolver;
 import jakarta.el.CompositeELResolver;
 import jakarta.el.ELContext;
 import jakarta.el.ELResolver;
@@ -37,8 +38,8 @@ public class SimpleResolver extends ELResolver {
             add(new ReflectionResultCheckingELResolver(new ArrayELResolver(true)));
             add(new ReflectionResultCheckingELResolver(new ListELResolver(true)));
             add(new ReflectionResultCheckingELResolver(new MapELResolver(true)));
-            add(new ResourceBundleELResolver());
-            add(new ReflectionBlockingELResolver(true));
+            add(new ReflectionResultCheckingELResolver(new ResourceBundleELResolver()));
+            add(new ReflectionBlockingELResolver(new BeanELResolver(true)));
         }
     };
     private static final ELResolver DEFAULT_RESOLVER_READ_WRITE = new CompositeELResolver() {
@@ -46,8 +47,8 @@ public class SimpleResolver extends ELResolver {
             add(new ReflectionResultCheckingELResolver(new ArrayELResolver(false)));
             add(new ReflectionResultCheckingELResolver(new ListELResolver(false)));
             add(new ReflectionResultCheckingELResolver(new MapELResolver(false)));
-            add(new ResourceBundleELResolver());
-            add(new ReflectionBlockingELResolver(false));
+            add(new ReflectionResultCheckingELResolver(new ResourceBundleELResolver()));
+            add(new ReflectionBlockingELResolver(new BeanELResolver(false)));
         }
     };
 

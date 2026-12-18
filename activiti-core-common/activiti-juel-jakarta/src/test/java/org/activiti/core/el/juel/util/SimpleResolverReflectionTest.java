@@ -22,6 +22,7 @@ import jakarta.el.MethodExpression;
 import jakarta.el.ValueExpression;
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.ListResourceBundle;
 import java.util.Map;
 import org.activiti.core.el.juel.ExpressionFactoryImpl;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,27 @@ class SimpleResolverReflectionTest {
             factory.createValueExpression(context, "${fld.accessible}", Object.class).setValue(context, true)
         ).hasMessageContaining("Reflection");
         assertThat(field.isAccessible()).isFalse();
+    }
+
+    @Test
+    void should_rejectClassStoredInResourceBundle() {
+        ListResourceBundle bundle = new ListResourceBundle() {
+            @Override
+            protected Object[][] getContents() {
+                return new Object[][] {
+                    { "type", String.class },
+                    { "name", "n" },
+                };
+            }
+        };
+        SimpleContext context = contextWith("bundle", bundle);
+
+        assertThatThrownBy(() ->
+            factory.createValueExpression(context, "${bundle.type}", Object.class).getValue(context)
+        ).hasMessageContaining("Reflection");
+        assertThat(factory.createValueExpression(context, "${bundle.name}", Object.class).getValue(context)).isEqualTo(
+            "n"
+        );
     }
 
     static class Holder {
