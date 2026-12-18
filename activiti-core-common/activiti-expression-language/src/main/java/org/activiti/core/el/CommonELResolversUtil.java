@@ -21,6 +21,7 @@ import jakarta.el.ELContext;
 import jakarta.el.ELResolver;
 import jakarta.el.ListELResolver;
 import jakarta.el.MapELResolver;
+import org.activiti.core.el.juel.util.ReflectionResultCheckingELResolver;
 
 /**
  * Builder of {@link ELContext} instances.
@@ -32,19 +33,19 @@ public final class CommonELResolversUtil {
     }
 
     public static ELResolver arrayResolver() {
-        return new ArrayELResolver();
+        return new ReflectionResultCheckingELResolver(new ArrayELResolver());
     }
 
     public static ELResolver listResolver() {
-        return new ListELResolver();
+        return new ReflectionResultCheckingELResolver(new ListELResolver());
     }
 
     public static ELResolver mapResolver() {
-        return new MapELResolver();
+        return new ReflectionResultCheckingELResolver(new MapELResolver());
     }
 
     public static ELResolver jsonNodeResolver() {
-        return new JsonNodeELResolver();
+        return new ReflectionResultCheckingELResolver(new JsonNodeELResolver());
     }
 
     public static ELResolver beanResolver() {

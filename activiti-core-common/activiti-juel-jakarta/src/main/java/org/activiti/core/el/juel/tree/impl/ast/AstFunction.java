@@ -23,6 +23,7 @@ import java.lang.reflect.Method;
 import org.activiti.core.el.juel.misc.LocalMessages;
 import org.activiti.core.el.juel.tree.Bindings;
 import org.activiti.core.el.juel.tree.FunctionNode;
+import org.activiti.core.el.juel.util.ReflectionGuard;
 
 public class AstFunction extends AstRightValue implements FunctionNode {
 
@@ -55,6 +56,7 @@ public class AstFunction extends AstRightValue implements FunctionNode {
     protected Object invoke(Bindings bindings, ELContext context, Object base, Method method)
         throws InvocationTargetException, IllegalAccessException
     {
+        ReflectionGuard.rejectMethod(method);
         Class<?>[] types = method.getParameterTypes();
         Object[] params = null;
         if (types.length > 0) {
@@ -113,7 +115,7 @@ public class AstFunction extends AstRightValue implements FunctionNode {
                 }
             }
         }
-        return method.invoke(base, params);
+        return ReflectionGuard.rejectResult(method.invoke(base, params));
     }
 
     @Override
