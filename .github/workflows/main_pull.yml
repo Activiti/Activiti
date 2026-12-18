@@ -52,7 +52,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: pre-checks
     permissions:
-      actions: write
       contents: read
       id-token: write
     outputs:
@@ -89,8 +88,6 @@ jobs:
         run: mvn -B versions:set -DnewVersion="$VERSION" -DprocessAllModules=true -DgenerateBackupPoms=false
 
       - uses: ./.github/actions/maven-build-and-analyze
-        with:
-          sonar-token: ${{ secrets.SONAR_TOKEN }}
 
   publish:
     runs-on: ubuntu-latest
@@ -149,6 +146,9 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
       - name: Use preview updatebot config
         shell: bash
         run: cp .jx/updatebot-preview.yaml .jx/updatebot.yaml
