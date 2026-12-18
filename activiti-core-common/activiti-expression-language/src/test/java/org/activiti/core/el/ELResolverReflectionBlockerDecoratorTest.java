@@ -114,4 +114,25 @@ class ELResolverReflectionBlockerDecoratorTest {
 
         assertThat(value).isEqualTo("boom");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "${m['type']}", "#{m['type']}", "${l[0]}" })
+    void should_throwException_when_classIsStoredInMapOrList(String expression) {
+        Map<String, Object> variables = Map.of("m", Map.of("type", String.class), "l", java.util.List.of(String.class));
+
+        assertThatExceptionOfType(RuntimeException.class)
+            .isThrownBy(() -> new JuelExpressionResolver().resolveExpression(expression, variables, Object.class))
+            .withMessageContaining("Reflection");
+    }
+
+    @Test
+    void should_throwException_when_writingPropertyOfReflectionObject() {
+        ELResolverReflectionBlockerDecorator decorator = new ELResolverReflectionBlockerDecorator(
+            new jakarta.el.BeanELResolver()
+        );
+
+        assertThatExceptionOfType(IllegalArgumentException.class)
+            .isThrownBy(() -> decorator.setValue(null, String.class, "x", true))
+            .withMessage("Illegal use of Reflection in a JUEL Expression");
+    }
 }

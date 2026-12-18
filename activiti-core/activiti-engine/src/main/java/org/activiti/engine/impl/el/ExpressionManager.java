@@ -32,6 +32,7 @@ import org.activiti.core.el.CustomFunctionProvider;
 import org.activiti.core.el.ELContextBuilder;
 import org.activiti.core.el.ELResolverReflectionBlockerDecorator;
 import org.activiti.core.el.ReadOnlyMapELResolver;
+import org.activiti.core.el.juel.util.ReflectionResultCheckingELResolver;
 import org.activiti.engine.delegate.Expression;
 import org.activiti.engine.delegate.VariableScope;
 import org.activiti.engine.impl.bpmn.data.ItemInstance;
@@ -149,11 +150,15 @@ public class ExpressionManager {
     }
 
     private void addBaseResolvers(CompositeELResolver elResolver) {
-        elResolver.add(new ArrayELResolver());
-        elResolver.add(new ListELResolver());
-        elResolver.add(new MapELResolver());
-        elResolver.add(new CustomMapperJsonNodeELResolver());
-        elResolver.add(new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue")); // TODO: needs verification
+        elResolver.add(new ReflectionResultCheckingELResolver(new ArrayELResolver()));
+        elResolver.add(new ReflectionResultCheckingELResolver(new ListELResolver()));
+        elResolver.add(new ReflectionResultCheckingELResolver(new MapELResolver()));
+        elResolver.add(new ReflectionResultCheckingELResolver(new CustomMapperJsonNodeELResolver()));
+        elResolver.add(
+            new ReflectionResultCheckingELResolver(
+                new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue")
+            )
+        ); // TODO: needs verification
         elResolver.add(new ELResolverReflectionBlockerDecorator(new BeanELResolver()));
     }
 

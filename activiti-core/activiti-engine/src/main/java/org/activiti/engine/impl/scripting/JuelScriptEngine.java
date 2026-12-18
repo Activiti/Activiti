@@ -42,6 +42,7 @@ import javax.script.ScriptEngineFactory;
 import javax.script.ScriptException;
 import javax.script.SimpleBindings;
 import org.activiti.core.el.ELResolverReflectionBlockerDecorator;
+import org.activiti.core.el.juel.util.ReflectionResultCheckingELResolver;
 import org.activiti.engine.ActivitiException;
 import org.activiti.engine.impl.bpmn.data.ItemInstance;
 import org.activiti.engine.impl.el.CustomMapperJsonNodeELResolver;
@@ -112,12 +113,16 @@ public class JuelScriptEngine extends AbstractScriptEngine implements Compilable
 
     private ELResolver createElResolver() {
         CompositeELResolver compositeResolver = new CompositeELResolver();
-        compositeResolver.add(new ArrayELResolver());
-        compositeResolver.add(new ListELResolver());
-        compositeResolver.add(new MapELResolver());
-        compositeResolver.add(new CustomMapperJsonNodeELResolver());
+        compositeResolver.add(new ReflectionResultCheckingELResolver(new ArrayELResolver()));
+        compositeResolver.add(new ReflectionResultCheckingELResolver(new ListELResolver()));
+        compositeResolver.add(new ReflectionResultCheckingELResolver(new MapELResolver()));
+        compositeResolver.add(new ReflectionResultCheckingELResolver(new CustomMapperJsonNodeELResolver()));
         compositeResolver.add(new ResourceBundleELResolver());
-        compositeResolver.add(new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue"));
+        compositeResolver.add(
+            new ReflectionResultCheckingELResolver(
+                new DynamicBeanPropertyELResolver(ItemInstance.class, "getFieldValue", "setFieldValue")
+            )
+        );
         compositeResolver.add(new ELResolverReflectionBlockerDecorator(new BeanELResolver()));
         return compositeResolver;
     }

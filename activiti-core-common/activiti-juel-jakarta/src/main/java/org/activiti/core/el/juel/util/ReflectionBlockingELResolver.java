@@ -21,11 +21,9 @@ import jakarta.el.ELContext;
 /**
  * {@link BeanELResolver} that rejects the {@code class} property and any {@link Class}, {@link ClassLoader},
  * {@link Module} or {@code java.lang.reflect} object, as a base or as a result, so expressions cannot obtain
- * a {@link Class} through a property read or a method call.
+ * a {@link Class} through a property read, a property write or a method call.
  */
 class ReflectionBlockingELResolver extends BeanELResolver {
-
-    private static final String MESSAGE = "Illegal use of Reflection in a JUEL Expression";
 
     ReflectionBlockingELResolver(boolean readOnly) {
         super(readOnly);
@@ -36,8 +34,15 @@ class ReflectionBlockingELResolver extends BeanELResolver {
         if (base == null) {
             return super.getValue(context, base, property);
         }
-        rejectIf(isReflectionType(base) || "class".equals(property));
-        return checkResult(super.getValue(context, base, property));
+        ReflectionGuard.rejectBase(base);
+        ReflectionGuard.rejectMember(property, "class");
+        return ReflectionGuard.rejectResult(super.getValue(context, base, property));
+    }
+
+    @Override
+    public void setValue(ELContext context, Object base, Object property, Object value) {
+        ReflectionGuard.rejectBase(base);
+        super.setValue(context, base, property, value);
     }
 
     @Override
@@ -45,27 +50,8 @@ class ReflectionBlockingELResolver extends BeanELResolver {
         if (base == null) {
             return super.invoke(context, base, method, paramTypes, params);
         }
-        rejectIf(isReflectionType(base) || "getClass".equals(method));
-        return checkResult(super.invoke(context, base, method, paramTypes, params));
-    }
-
-    private static Object checkResult(Object result) {
-        rejectIf(result != null && isReflectionType(result));
-        return result;
-    }
-
-    private static void rejectIf(boolean condition) {
-        if (condition) {
-            throw new IllegalArgumentException(MESSAGE);
-        }
-    }
-
-    private static boolean isReflectionType(Object o) {
-        return (
-            o instanceof Class<?> ||
-            o instanceof ClassLoader ||
-            o instanceof Module ||
-            "java.lang.reflect".equals(o.getClass().getPackageName())
-        );
+        ReflectionGuard.rejectBase(base);
+        ReflectionGuard.rejectMember(method, "getClass");
+        return ReflectionGuard.rejectResult(super.invoke(context, base, method, paramTypes, params));
     }
 }

@@ -34,18 +34,18 @@ public class SimpleResolver extends ELResolver {
 
     private static final ELResolver DEFAULT_RESOLVER_READ_ONLY = new CompositeELResolver() {
         {
-            add(new ArrayELResolver(true));
-            add(new ListELResolver(true));
-            add(new MapELResolver(true));
+            add(new ReflectionResultCheckingELResolver(new ArrayELResolver(true)));
+            add(new ReflectionResultCheckingELResolver(new ListELResolver(true)));
+            add(new ReflectionResultCheckingELResolver(new MapELResolver(true)));
             add(new ResourceBundleELResolver());
             add(new ReflectionBlockingELResolver(true));
         }
     };
     private static final ELResolver DEFAULT_RESOLVER_READ_WRITE = new CompositeELResolver() {
         {
-            add(new ArrayELResolver(false));
-            add(new ListELResolver(false));
-            add(new MapELResolver(false));
+            add(new ReflectionResultCheckingELResolver(new ArrayELResolver(false)));
+            add(new ReflectionResultCheckingELResolver(new ListELResolver(false)));
+            add(new ReflectionResultCheckingELResolver(new MapELResolver(false)));
             add(new ResourceBundleELResolver());
             add(new ReflectionBlockingELResolver(false));
         }

@@ -18,7 +18,11 @@ package org.activiti.core.el.juel.util;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import jakarta.el.MethodExpression;
 import jakarta.el.ValueExpression;
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
 import org.activiti.core.el.juel.ExpressionFactoryImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,5 +58,83 @@ class SimpleResolverReflectionTest {
     @Test
     void should_stillResolveNormalBeanAccess() {
         assertThat(eval("${x.length()}")).isEqualTo(1);
+    }
+
+    private SimpleContext contextWith(String name, Object value) {
+        SimpleContext context = new SimpleContext(new SimpleResolver());
+        context.setVariable(name, factory.createValueExpression(value, Object.class));
+        return context;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "${m['type']}", "#{m['type']}", "${m.type}" })
+    void should_rejectClassStoredInMap(String expression) {
+        SimpleContext context = contextWith("m", Map.of("type", String.class));
+
+        assertThatThrownBy(() ->
+            factory.createValueExpression(context, expression, Object.class).getValue(context)
+        ).hasMessageContaining("Reflection");
+    }
+
+    @Test
+    void should_rejectClassStoredInList() {
+        SimpleContext context = contextWith("l", List.of(String.class));
+
+        assertThatThrownBy(() ->
+            factory.createValueExpression(context, "${l[0]}", Object.class).getValue(context)
+        ).hasMessageContaining("Reflection");
+    }
+
+    @Test
+    void should_stillReturnOrdinaryMapAndListEntries() {
+        SimpleContext context = contextWith("m", Map.of("class", "A", "list", List.of("b")));
+
+        assertThat(factory.createValueExpression(context, "${m['class']}", Object.class).getValue(context)).isEqualTo(
+            "A"
+        );
+        assertThat(factory.createValueExpression(context, "${m.list[0]}", Object.class).getValue(context)).isEqualTo(
+            "b"
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "#{x.getClass}", "${x.getClass}" })
+    void should_rejectGetClassInMethodExpressionWithoutParentheses(String expression) {
+        SimpleContext context = contextWith("x", "s");
+        MethodExpression methodExpression = factory.createMethodExpression(
+            context,
+            expression,
+            Object.class,
+            new Class<?>[0]
+        );
+
+        assertThatThrownBy(() -> methodExpression.invoke(context, new Object[0])).hasMessageContaining("Reflection");
+    }
+
+    @Test
+    void should_stillInvokeOrdinaryMethodExpressionWithoutParentheses() {
+        SimpleContext context = contextWith("x", "s");
+
+        Object result = factory
+            .createMethodExpression(context, "#{x.length}", int.class, new Class<?>[0])
+            .invoke(context, new Object[0]);
+
+        assertThat(result).isEqualTo(1);
+    }
+
+    @Test
+    void should_rejectWritingPropertyOfReflectionObject() throws Exception {
+        Field field = Holder.class.getDeclaredField("value");
+        SimpleContext context = contextWith("fld", field);
+
+        assertThatThrownBy(() ->
+            factory.createValueExpression(context, "${fld.accessible}", Object.class).setValue(context, true)
+        ).hasMessageContaining("Reflection");
+        assertThat(field.isAccessible()).isFalse();
+    }
+
+    static class Holder {
+
+        private String value;
     }
 }

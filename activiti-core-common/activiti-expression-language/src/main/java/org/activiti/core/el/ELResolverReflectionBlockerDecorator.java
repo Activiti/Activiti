@@ -23,6 +23,7 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import org.activiti.core.el.juel.util.ReflectionGuard;
 
 /**
  * {@link ELResolverDecorator} that blocks reflection and native calls in expressions.
@@ -37,7 +38,6 @@ import java.util.stream.Collectors;
  */
 public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
 
-    private static final String JAVA_REFLECTION_PACKAGE = "java.lang.reflect";
     private static final String CLASS_PROPERTY = "class";
     private static final Predicate<Method> IS_FINAL = method -> Modifier.isFinal(method.getModifiers());
     private static final Predicate<Method> IS_NATIVE = method -> Modifier.isNative(method.getModifiers());
@@ -55,11 +55,15 @@ public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
         if (base == null) {
             return super.getValue(context, base, property);
         }
-        rejectReflectionBase(base);
-        if (CLASS_PROPERTY.equals(property)) {
-            throw new IllegalArgumentException("Illegal use of Reflection in a JUEL Expression");
-        }
-        return rejectReflectionResult(super.getValue(context, base, property));
+        ReflectionGuard.rejectBase(base);
+        ReflectionGuard.rejectMember(property, CLASS_PROPERTY);
+        return ReflectionGuard.rejectResult(super.getValue(context, base, property));
+    }
+
+    @Override
+    public void setValue(ELContext context, Object base, Object property, Object value) {
+        ReflectionGuard.rejectBase(base);
+        super.setValue(context, base, property, value);
     }
 
     @Override
@@ -67,33 +71,11 @@ public class ELResolverReflectionBlockerDecorator extends ELResolverDecorator {
         if (base == null) {
             return super.invoke(context, base, method, paramTypes, params);
         }
-        rejectReflectionBase(base);
+        ReflectionGuard.rejectBase(base);
 
         if (NATIVE_METHODS.contains(method)) {
             throw new IllegalArgumentException("Illegal use of Native Method in a JUEL Expression");
         }
-        return rejectReflectionResult(super.invoke(context, base, method, paramTypes, params));
-    }
-
-    private static void rejectReflectionBase(Object base) {
-        if (isReflectionType(base)) {
-            throw new IllegalArgumentException("Illegal use of Reflection in a JUEL Expression");
-        }
-    }
-
-    private static Object rejectReflectionResult(Object result) {
-        if (result != null && isReflectionType(result)) {
-            throw new IllegalArgumentException("Illegal use of Reflection in a JUEL Expression");
-        }
-        return result;
-    }
-
-    private static boolean isReflectionType(Object o) {
-        return (
-            o instanceof Class<?> ||
-            o instanceof ClassLoader ||
-            o instanceof Module ||
-            JAVA_REFLECTION_PACKAGE.equals(o.getClass().getPackageName())
-        );
+        return ReflectionGuard.rejectResult(super.invoke(context, base, method, paramTypes, params));
     }
 }
