@@ -155,6 +155,32 @@ class SimpleResolverReflectionTest {
         );
     }
 
+    @Test
+    void should_rejectReflectionMethodBoundAsVariable() throws Exception {
+        SimpleContext context = contextWith("fn", Class.class.getMethod("forName", String.class));
+        MethodExpression methodExpression = factory.createMethodExpression(
+            context,
+            "#{fn}",
+            Class.class,
+            new Class<?>[] { String.class }
+        );
+
+        assertThatThrownBy(() ->
+            methodExpression.invoke(context, new Object[] { "java.util.ArrayList" })
+        ).hasMessageContaining("Reflection");
+    }
+
+    @Test
+    void should_stillInvokeOrdinaryStaticMethodBoundAsVariable() throws Exception {
+        SimpleContext context = contextWith("fn", Integer.class.getMethod("parseInt", String.class));
+
+        Object result = factory
+            .createMethodExpression(context, "#{fn}", int.class, new Class<?>[] { String.class })
+            .invoke(context, new Object[] { "42" });
+
+        assertThat(result).isEqualTo(42);
+    }
+
     static class Holder {
 
         private String value;

@@ -15,6 +15,8 @@
  */
 package org.activiti.core.el.juel.util;
 
+import java.lang.reflect.Method;
+
 /**
  * Shared checks that keep expressions away from {@link Class}, {@link ClassLoader}, {@link Module} and
  * {@code java.lang.reflect} objects.
@@ -35,6 +37,18 @@ public final class ReflectionGuard {
             o instanceof Module ||
             JAVA_REFLECTION_PACKAGE.equals(o.getClass().getPackageName())
         );
+    }
+
+    public static void rejectMethod(Method method) {
+        Class<?> declaring = method.getDeclaringClass();
+        if (
+            Class.class.equals(declaring) ||
+            ClassLoader.class.isAssignableFrom(declaring) ||
+            Module.class.equals(declaring) ||
+            JAVA_REFLECTION_PACKAGE.equals(declaring.getPackageName())
+        ) {
+            throw new IllegalArgumentException(MESSAGE);
+        }
     }
 
     public static void rejectBase(Object base) {
