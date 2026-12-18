@@ -91,12 +91,11 @@ public class ELResolverReflectionBlockerDecoratorTest {
 
         //when
         Expression expression = expressionManager.createExpression("${name.class}");
+        DefaultDelegateInterceptor interceptor = new DefaultDelegateInterceptor();
 
         //then
         assertThatExceptionOfType(ActivitiException.class)
-            .isThrownBy(() ->
-                expression.getValue(expressionManager, new DefaultDelegateInterceptor(), availableVariables)
-            )
+            .isThrownBy(() -> expression.getValue(expressionManager, interceptor, availableVariables))
             .withCauseInstanceOf(IllegalArgumentException.class);
     }
 }
