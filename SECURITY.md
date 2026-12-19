@@ -211,7 +211,7 @@ By participating in our vulnerability disclosure program, you agree that:
 - You will not exploit the vulnerability beyond the minimum necessary to prove it exists
 - You will report vulnerabilities privately and will not disclose them publicly until we have had adequate time to address them
 - You will comply with all applicable laws
-- All information you provide will be used only for security purposes
+- Submissions and personal information are handled according to [Hyland's vulnerability disclosure policy](https://hackerone.com/hyland_software) and [Privacy Policy](https://www.hyland.com/en/legal/privacy-policy)
 
 ## Resources
 
