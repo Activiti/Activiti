@@ -160,11 +160,11 @@ Each advisory includes:
 - Workarounds: Temporary mitigations (if available)
 - Credits: Recognition of the reporter
 
-### Subscribing to Advisories
+### Monitoring Advisories
 
-To receive security notifications:
+To check for newly published security advisories:
 
-- GitHub: Click "Watch" → "Custom" → "Security alerts" on our repository
+- Review our [GitHub Security Advisories](https://github.com/Activiti/Activiti/security/advisories) regularly.
 
 ## Recognition
 
