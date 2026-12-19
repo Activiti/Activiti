@@ -8,7 +8,7 @@ Please _do NOT report security vulnerabilities in public_ (GitHub issues, pull r
 
 ### How to Report
 
-To report a security vulnerability, please use our [HackerOne reporting platform](https://hackerone.com/18eabc29-761d-4062-8376-5298660ac9d8/embedded_submissions/new?locale=en). All vulnerability reports will be handled according to [Hyland's guidelines](https://hackerone.com/hyland_software).
+Eligible security researchers should report vulnerabilities through our [HackerOne reporting platform](https://hackerone.com/18eabc29-761d-4062-8376-5298660ac9d8/embedded_submissions/new?locale=en). Review [Hyland's guidelines](https://hackerone.com/hyland_software) for reporter eligibility and program scope. Hyland customers and channel partners must submit vulnerabilities through Hyland Community instead.
 
 ### What Happens After You Report
 
