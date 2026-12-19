@@ -16,6 +16,7 @@
 package org.activiti.spring.boot.process;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
 import org.activiti.api.process.model.ProcessInstance;
@@ -38,10 +39,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 public class ProcessRuntimeTerminatedEndEventIT {
 
     private static final String PROCESS_TERMINATE_EVENT = "Process_KzwZAEl-";
+    private static final String PARENT_TERMINATE_CALL_ACTIVITY = "parentTerminateEndEventCallActivity";
+    private static final String CHILD_WAITING_USER_TASK = "childWaitingUserTask";
+    private static final String TERMINATE_TASK_NAME = "Complete to terminate";
+    private static final String TERMINATE_CAUSE = "Terminated by end event";
     public static final String LOGGED_USER = "user";
 
     @Autowired
     private TaskBaseRuntime taskBaseRuntime;
+
+    @Autowired
+    private ProcessBaseRuntime processBaseRuntime;
 
     @Autowired
     private ProcessRuntime processRuntime;
@@ -97,7 +105,7 @@ public class ProcessRuntimeTerminatedEndEventIT {
 
         assertThat(processCancelledEvents).hasSize(1);
         ProcessCancelledEvent processCancelledEvent = processCancelledEvents.getFirst();
-        assertThat(processCancelledEvent.getCause()).contains("Terminated by end event");
+        assertThat(processCancelledEvent.getCause()).contains(TERMINATE_CAUSE);
         assertThat(processCancelledEvent.getEntity().getId()).isEqualTo(processInstance.getId());
         assertThat(processCancelledEvent.getEntity().getProcessDefinitionId()).isEqualTo(
             processInstance.getProcessDefinitionId()
@@ -106,5 +114,51 @@ public class ProcessRuntimeTerminatedEndEventIT {
         assertThat(processCancelledEvent.getEntity().getBusinessKey()).isEqualTo(processInstance.getBusinessKey());
         assertThat(processCancelledEvent.getEntity().getStartDate()).isEqualTo(processInstance.getStartDate());
         assertThat(processCancelledEvent.getEntity().getInitiator()).isEqualTo(LOGGED_USER);
+    }
+
+    @Test
+    public void should_emitProcessCancelledEventForParentAndActiveCalledChild_when_parentReachesTerminateEndEvent() {
+        //given: parent started, its call activity branch has an active child waiting on a user task
+        ProcessInstance parent = processBaseRuntime.startProcessWithProcessDefinitionKey(
+            PARENT_TERMINATE_CALL_ACTIVITY
+        );
+
+        List<ProcessInstance> children = processBaseRuntime.getChildrenProcessInstances(parent.getId()).getContent();
+        assertThat(children).hasSize(1);
+        ProcessInstance child = children.getFirst();
+        assertThat(child.getProcessDefinitionKey()).isEqualTo(CHILD_WAITING_USER_TASK);
+        assertThat(child.getParentId()).isEqualTo(parent.getId());
+
+        Task terminateTask = taskBaseRuntime
+            .getTasks(parent)
+            .stream()
+            .filter(task -> TERMINATE_TASK_NAME.equals(task.getName()))
+            .findFirst()
+            .orElseThrow();
+
+        //when: parent reaches the terminate end event while the child is still active
+        taskBaseRuntime.completeTask(terminateTask.getId());
+
+        //then: the child is gone from the runtime
+        assertThat(processBaseRuntime.getChildrenProcessInstances(parent.getId()).getContent()).isEmpty();
+
+        //and: one ProcessCancelledEvent per process instance, each with its own id and the terminate cause
+        List<ProcessCancelledEvent> cancelledEvents = localEventSource.getEvents(ProcessCancelledEvent.class);
+
+        assertThat(cancelledEvents)
+            .extracting(event -> event.getEntity().getId(), event -> event.getEntity().getProcessDefinitionId())
+            .containsExactlyInAnyOrder(
+                tuple(parent.getId(), parent.getProcessDefinitionId()),
+                tuple(child.getId(), child.getProcessDefinitionId())
+            );
+        assertThat(cancelledEvents).allSatisfy(event -> assertThat(event.getCause()).contains(TERMINATE_CAUSE));
+
+        ProcessCancelledEvent childEvent = cancelledEvents
+            .stream()
+            .filter(event -> event.getEntity().getId().equals(child.getId()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(childEvent.getEntity().getParentId()).isEqualTo(parent.getId());
+        assertThat(childEvent.getEntity().getProcessDefinitionKey()).isEqualTo(CHILD_WAITING_USER_TASK);
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:activiti="http://activiti.org/bpmn" id="parent-terminate-call-activity" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn2:process id="parentTerminateEndEventCallActivity" name="parentTerminateEndEventCallActivity" isExecutable="true">
+    <bpmn2:startEvent id="start">
+      <bpmn2:outgoing>flowToFork</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:sequenceFlow id="flowToFork" sourceRef="start" targetRef="fork" />
+    <bpmn2:parallelGateway id="fork">
+      <bpmn2:incoming>flowToFork</bpmn2:incoming>
+      <bpmn2:outgoing>flowToCallActivity</bpmn2:outgoing>
+      <bpmn2:outgoing>flowToTerminateTask</bpmn2:outgoing>
+    </bpmn2:parallelGateway>
+    <bpmn2:sequenceFlow id="flowToCallActivity" sourceRef="fork" targetRef="callChild" />
+    <bpmn2:sequenceFlow id="flowToTerminateTask" sourceRef="fork" targetRef="terminateTask" />
+    <bpmn2:callActivity id="callChild" name="Call child" calledElement="childWaitingUserTask">
+      <bpmn2:incoming>flowToCallActivity</bpmn2:incoming>
+      <bpmn2:outgoing>flowToNormalEnd</bpmn2:outgoing>
+    </bpmn2:callActivity>
+    <bpmn2:sequenceFlow id="flowToNormalEnd" sourceRef="callChild" targetRef="normalEnd" />
+    <bpmn2:endEvent id="normalEnd">
+      <bpmn2:incoming>flowToNormalEnd</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:userTask id="terminateTask" name="Complete to terminate" activiti:assignee="user">
+      <bpmn2:incoming>flowToTerminateTask</bpmn2:incoming>
+      <bpmn2:outgoing>flowToTerminate</bpmn2:outgoing>
+    </bpmn2:userTask>
+    <bpmn2:sequenceFlow id="flowToTerminate" sourceRef="terminateTask" targetRef="terminateEnd" />
+    <bpmn2:endEvent id="terminateEnd">
+      <bpmn2:incoming>flowToTerminate</bpmn2:incoming>
+      <bpmn2:terminateEventDefinition />
+    </bpmn2:endEvent>
+  </bpmn2:process>
+</bpmn2:definitions>
