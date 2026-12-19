@@ -38,6 +38,18 @@ public class BPMNSignalImpl extends BPMNElementImpl implements BPMNSignal {
     }
 
     @Override
+    public boolean hasVariables() {
+        return signalPayload != null && signalPayload.hasVariables();
+    }
+
+    @Override
+    public void clearVariables() {
+        if (signalPayload != null) {
+            signalPayload.clearVariables();
+        }
+    }
+
+    @Override
     public boolean equals(Object o) {
         if (this == o) {
             return true;

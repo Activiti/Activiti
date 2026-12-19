@@ -53,6 +53,16 @@ public class SignalPayload implements Payload {
         return variables;
     }
 
+    public boolean hasVariables() {
+        return variables != null && !variables.isEmpty();
+    }
+
+    public void clearVariables() {
+        if (variables != null) {
+            variables = new HashMap<>();
+        }
+    }
+
     public void setVariables(Map<String, Object> variables) {
         this.variables = variables;
     }
