@@ -2,10 +2,6 @@
 
 The Activiti team at Hyland takes the security of our software seriously. We appreciate your efforts to responsibly disclose your findings and will make every effort to acknowledge your contributions.
 
-## Supported Versions
-
-The latest released version is supported.
-
 ## Reporting a Vulnerability
 
 Please _do NOT report security vulnerabilities in public_ (GitHub issues, pull requests, discussions or social media).
@@ -94,7 +90,6 @@ The following are generally NOT considered security vulnerabilities:
 - Social engineering attacks
 - Denial of service requiring excessive resources
 - Issues requiring physical access to the server
-- Vulnerabilities in outdated/unsupported versions
 - Issues already known and documented
 - Theoretical vulnerabilities without proof of concept
 
