@@ -77,6 +77,9 @@ public interface Task extends TaskInfo {
     /** Change the form key of the task */
     void setFormKey(String formKey);
 
+    /** Set the process instance this (standalone) task belongs to */
+    void setProcessInstanceId(String processInstanceId);
+
     /** ID of the root process */
     void setTaskProcessRootProcessInstanceId(String taskProcessRootProcessInstanceId);
 
