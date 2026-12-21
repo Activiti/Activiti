@@ -22,6 +22,7 @@ import jakarta.el.ELResolver;
 import jakarta.el.ListELResolver;
 import jakarta.el.MapELResolver;
 import org.activiti.core.el.ELResolverReflectionBlockerDecorator;
+import org.activiti.core.el.juel.util.ReflectionResultCheckingELResolver;
 import org.activiti.engine.delegate.VariableScope;
 import org.activiti.engine.impl.el.ExpressionManager;
 import org.activiti.engine.impl.el.VariableScopeElResolver;
@@ -33,9 +34,9 @@ public class MockExpressionManager extends ExpressionManager {
         CompositeELResolver compositeElResolver = new CompositeELResolver();
         compositeElResolver.add(new VariableScopeElResolver(variableScope));
         compositeElResolver.add(new MockElResolver());
-        compositeElResolver.add(new ArrayELResolver());
-        compositeElResolver.add(new ListELResolver());
-        compositeElResolver.add(new MapELResolver());
+        compositeElResolver.add(new ReflectionResultCheckingELResolver(new ArrayELResolver()));
+        compositeElResolver.add(new ReflectionResultCheckingELResolver(new ListELResolver()));
+        compositeElResolver.add(new ReflectionResultCheckingELResolver(new MapELResolver()));
         compositeElResolver.add(new ELResolverReflectionBlockerDecorator(new BeanELResolver()));
         return compositeElResolver;
     }

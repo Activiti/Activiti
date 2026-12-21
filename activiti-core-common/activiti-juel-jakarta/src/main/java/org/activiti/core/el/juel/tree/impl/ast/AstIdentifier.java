@@ -29,6 +29,7 @@ import java.util.Arrays;
 import org.activiti.core.el.juel.misc.LocalMessages;
 import org.activiti.core.el.juel.tree.Bindings;
 import org.activiti.core.el.juel.tree.IdentifierNode;
+import org.activiti.core.el.juel.util.ReflectionGuard;
 
 public class AstIdentifier extends AstNode implements IdentifierNode {
 
@@ -141,6 +142,7 @@ public class AstIdentifier extends AstNode implements IdentifierNode {
             if (method == null) {
                 throw new MethodNotFoundException(LocalMessages.get("error.identifier.method.notfound", name));
             }
+            ReflectionGuard.rejectMethod(method);
             if (!ignoreReturnType && returnType != null && !returnType.isAssignableFrom(method.getReturnType())) {
                 throw new MethodNotFoundException(
                     LocalMessages.get("error.identifier.method.returntype", method.getReturnType(), name, returnType)
@@ -174,8 +176,9 @@ public class AstIdentifier extends AstNode implements IdentifierNode {
 
                 @Override
                 public Object invoke(ELContext context, Object[] params) {
+                    Object result;
                     try {
-                        return method.invoke(null, params);
+                        result = method.invoke(null, params);
                     } catch (IllegalAccessException e) {
                         throw new ELException(LocalMessages.get("error.identifier.method.access", name));
                     } catch (IllegalArgumentException e) {
@@ -185,6 +188,7 @@ public class AstIdentifier extends AstNode implements IdentifierNode {
                             LocalMessages.get("error.identifier.method.invocation", name, e.getCause())
                         );
                     }
+                    return ReflectionGuard.rejectResult(result);
                 }
 
                 @Override

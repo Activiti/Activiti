@@ -25,6 +25,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import org.activiti.core.el.juel.misc.LocalMessages;
 import org.activiti.core.el.juel.tree.Bindings;
+import org.activiti.core.el.juel.util.ReflectionGuard;
 
 public abstract class AstProperty extends AstNode {
 
@@ -207,9 +208,12 @@ public abstract class AstProperty extends AstNode {
             throw new PropertyNotFoundException(LocalMessages.get("error.property.method.notfound", "null", base));
         }
         String name = bindings.convert(property, String.class);
+        ReflectionGuard.rejectBase(base);
+        ReflectionGuard.rejectMember(name, "getClass");
         Method method = findMethod(name, base.getClass(), returnType, paramTypes);
+        Object result;
         try {
-            return method.invoke(base, paramValues);
+            result = method.invoke(base, paramValues);
         } catch (IllegalAccessException e) {
             throw new ELException(LocalMessages.get("error.property.method.access", name, base.getClass()));
         } catch (IllegalArgumentException e) {
@@ -220,6 +224,7 @@ public abstract class AstProperty extends AstNode {
                 e.getCause()
             );
         }
+        return ReflectionGuard.rejectResult(result);
     }
 
     public AstNode getChild(int i) {
