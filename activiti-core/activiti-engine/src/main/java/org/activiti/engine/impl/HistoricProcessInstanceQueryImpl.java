@@ -806,6 +806,12 @@ public class HistoricProcessInstanceQueryImpl
         return orQueryObjects;
     }
 
+    public boolean isAnyOrQueryObjectRequiringDistinct() {
+        return orQueryObjects != null && orQueryObjects.stream().anyMatch(o -> o.isWithException()
+            || (o.involvedGroups != null && !o.involvedGroups.isEmpty())
+            || (o.getQueryVariableValues() != null && !o.getQueryVariableValues().isEmpty()));
+    }
+
     public List<String> getInvolvedGroups() {
         return involvedGroups;
     }

@@ -732,18 +732,9 @@
     <if test="involvedGroups != null &amp;&amp; involvedGroups.size() &gt; 0">
       <bind name="distinctMode" value="'distinct'"/>
     </if>
-    <if test="orQueryObjects != null &amp;&amp; orQueryObjects.size() &gt; 0">
-      <foreach item="orQueryObject" index="orIndex" collection="orQueryObjects">
-        <if test="orQueryObject.withException">
-          <bind name="distinctMode" value="'distinct'"/>
-        </if>
-        <if test="orQueryObject.involvedGroups != null &amp;&amp; orQueryObject.involvedGroups.size() &gt; 0">
-          <bind name="distinctMode" value="'distinct'"/>
-        </if>
-        <if test="orQueryObject.queryVariableValues != null &amp;&amp; orQueryObject.queryVariableValues.size() &gt; 0">
-          <bind name="distinctMode" value="'distinct'"/>
-        </if>
-      </foreach>
+    <!-- <bind> inside <foreach> is scoped to the iteration, so the or-query conditions are computed in the query object -->
+    <if test="anyOrQueryObjectRequiringDistinct">
+      <bind name="distinctMode" value="'distinct'"/>
     </if>
     <!-- because we can have the same variable on the same process-instance but on different executions, we need to have distinct -->
     <if test="queryVariableValues != null &amp;&amp; queryVariableValues.size() &gt; 0">
