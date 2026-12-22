@@ -33,7 +33,7 @@ repos:
       - id: check-github-workflows
         exclude: ^\.github/workflows/.*\.lock\.yml$
   - repo: https://github.com/semgrep/pre-commit
-    rev: 4d4783a59d394cd5ec148149cfb84f7c163a5e42 # frozen: v1.189.0
+    rev: 1e97a62fff340ff14be12be6322297723a4662f0 # frozen: v1.190.0
     hooks:
       - id: semgrep
         types_or:
