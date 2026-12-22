@@ -21,12 +21,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
       - name: Set up JDK 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: "25"
           distribution: "corretto"
       - name: Set up Maven ${{ env.MAVEN_VERSION }}
-        uses: Alfresco/alfresco-build-tools/.github/actions/setup-maven@5d33aec6cf9ffd70982c404ebf5ebadedd7405d9 # v19.5.0
+        uses: Alfresco/alfresco-build-tools/.github/actions/setup-maven@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
         with:
           version: ${{ env.MAVEN_VERSION }}
       - name: Submit Dependency Graph

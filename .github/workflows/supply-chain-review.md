@@ -2,13 +2,14 @@
 on:
   slash_command:
     name: supply-chain-review
+    events: [pull_request_comment]
   reaction: rocket
 
 permissions:
   contents: read
   pull-requests: read
 
-model: gpt-5-mini
+model: gpt-6-luna
 engine:
   id: copilot
 tools:
@@ -39,7 +40,8 @@ safe-outputs:
     supersede-older-reviews: true
   dismiss-pull-request-review:
 
-source: Alfresco/alfresco-build-tools/.github/workflows/supply-chain-review.md@599eebd2a1b84e76d540e41036520df3a64c7cbd
+source: Alfresco/alfresco-build-tools/.github/workflows/supply-chain-review.md@9f69d52b74df4ac39ec71c9594de3ce507b947f2
+source-sha: "9f69d52b74df4ac39ec71c9594de3ce507b947f2"
 ---
 
 # Supply Chain Review
