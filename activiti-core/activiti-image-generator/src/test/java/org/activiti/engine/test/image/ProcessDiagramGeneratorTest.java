@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import javax.xml.parsers.DocumentBuilderFactory;
 import org.activiti.bpmn.model.BpmnModel;
 import org.activiti.engine.ProcessEngineConfiguration;
 import org.activiti.engine.ProcessEngines;
@@ -291,25 +290,11 @@ public class ProcessDiagramGeneratorTest extends PluggableActivitiTestCase {
             File expectedResultFile = ResourceUtils.getFile(TEST_OUTPUT_RESULT_PATH);
             XmlAssert.assertThat(resultSvgContent)
                 .and(expectedResultFile)
-                .withDocumentBuilderFactory(svgDocumentBuilderFactory())
                 .ignoreWhitespace()
                 .withNodeFilter(node -> !"path".equals(node.getNodeName()))
                 .withDifferenceEvaluator(new StyleAttributeEvaluator())
                 .areIdentical();
         }
-    }
-
-    // The SVG carries a DOCTYPE, which recent XMLUnit versions reject by default; external DTD loading stays off.
-    private static DocumentBuilderFactory svgDocumentBuilderFactory() throws Exception {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setNamespaceAware(true);
-        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", false);
-        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-        factory.setXIncludeAware(false);
-        factory.setExpandEntityReferences(false);
-        return factory;
     }
 
     /**
