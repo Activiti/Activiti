@@ -584,7 +584,12 @@ public class ProcessInstanceEventsTest extends PluggableActivitiTestCase {
     public void testProcessInstanceTerminatedEvents_terminateInParentProcess() throws Exception {
         ProcessInstance pi = runtimeService.startProcessInstanceByKey("terminateParentProcess");
 
-        // should terminate the called process and continue the parent
+        ProcessInstance subProcessInstance = runtimeService
+            .createProcessInstanceQuery()
+            .superProcessInstanceId(pi.getId())
+            .singleResult();
+
+        // terminate end event in the parent: terminates the parent and the active called process
         Task task = taskService
             .createTaskQuery()
             .processInstanceId(pi.getId())
@@ -595,12 +600,9 @@ public class ProcessInstanceEventsTest extends PluggableActivitiTestCase {
         assertProcessEnded(pi.getId());
         List<ActivitiEvent> processTerminatedEvents = listener.filterEvents(ActivitiEventType.PROCESS_CANCELLED);
         assertThat(processTerminatedEvents)
-            .as("There should be exactly one ActivitiEventType.PROCESS_TERMINATED event after the task complete.")
-            .hasSize(1);
-        ActivitiProcessCancelledEventImpl processCancelledEvent =
-            (ActivitiProcessCancelledEventImpl) processTerminatedEvents.getFirst();
-        assertThat(processCancelledEvent.getProcessInstanceId()).isEqualTo(pi.getProcessInstanceId());
-        assertThat(processCancelledEvent.getProcessDefinitionId()).contains("terminateParentProcess");
+            .extracting(ActivitiEvent::getProcessInstanceId)
+            .as("There should be one PROCESS_CANCELLED event for the parent and one for the called process.")
+            .containsExactlyInAnyOrder(pi.getId(), subProcessInstance.getId());
 
         List<ActivitiEvent> activityTerminatedEvents = listener.filterEvents(ActivitiEventType.ACTIVITY_CANCELLED);
         assertThat(activityTerminatedEvents).as("3 activities must be cancelled.").hasSize(3);

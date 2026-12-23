@@ -30,6 +30,7 @@ import org.activiti.engine.impl.interceptor.CommandContext;
 import org.activiti.engine.impl.persistence.entity.ExecutionEntity;
 import org.activiti.engine.impl.persistence.entity.ExecutionEntityManager;
 import org.activiti.engine.impl.persistence.entity.HistoricActivityInstanceEntity;
+import org.activiti.engine.impl.util.ProcessDefinitionUtil;
 
 /**
 
@@ -244,10 +245,29 @@ public class TerminateEndEventActivityBehavior extends FlowNodeActivityBehavior 
         }
 
         // call activities
-        ExecutionEntity subProcessInstance = Context.getCommandContext()
-            .getExecutionEntityManager()
-            .findSubProcessInstanceBySuperExecutionId(execution.getId());
+        ExecutionEntity subProcessInstance = executionEntityManager.findSubProcessInstanceBySuperExecutionId(
+            execution.getId()
+        );
         if (subProcessInstance != null) {
+            // not populated by the sub process instance lookup query, needed on the cancelled event
+            if (subProcessInstance.getParentProcessInstanceId() == null) {
+                subProcessInstance.setParentProcessInstanceId(execution.getProcessInstanceId());
+            }
+            if (subProcessInstance.getProcessDefinitionKey() == null) {
+                subProcessInstance.setProcessDefinitionKey(
+                    ProcessDefinitionUtil.getProcessDefinition(subProcessInstance.getProcessDefinitionId()).getKey()
+                );
+            }
+            if (Context.getProcessEngineConfiguration().getEventDispatcher().isEnabled()) {
+                Context.getProcessEngineConfiguration()
+                    .getEventDispatcher()
+                    .dispatchEvent(
+                        ActivitiEventBuilder.createProcessCancelledEvent(
+                            subProcessInstance,
+                            createDeleteReason(terminateEndEvent.getId())
+                        )
+                    );
+            }
             dispatchExecutionCancelled(subProcessInstance, terminateEndEvent);
         }
     }
