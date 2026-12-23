@@ -380,8 +380,11 @@
     <if test="orQueryObjects != null &amp;&amp; orQueryObjects.{? candidateGroups != null &amp;&amp; candidateGroups.size() &gt; 0}.size() &gt; 0">
       <bind name="distinctMode" value="'distinct'"/>
     </if>
-    <!-- we need "distinct" when we have BOTH "and" and "or" operator for "involvedGroups" -->
-    <if test="involvedGroups != null &amp;&amp; involvedGroups.size() &gt; 0 &amp;&amp; orQueryObjects != null &amp;&amp; orQueryObjects.{? involvedGroups != null &amp;&amp; involvedGroups.size() &gt; 0}.size() &gt; 0">
+    <!-- a task can match several involved group links, producing duplicate rows -->
+    <if test="involvedGroups != null &amp;&amp; involvedGroups.size() &gt; 0">
+      <bind name="distinctMode" value="'distinct'"/>
+    </if>
+    <if test="orQueryObjects != null &amp;&amp; orQueryObjects.{? involvedGroups != null &amp;&amp; involvedGroups.size() &gt; 0}.size() &gt; 0">
       <bind name="distinctMode" value="'distinct'"/>
     </if>
 
