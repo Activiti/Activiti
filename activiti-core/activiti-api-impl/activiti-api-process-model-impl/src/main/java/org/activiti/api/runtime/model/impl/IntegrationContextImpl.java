@@ -388,10 +388,22 @@ public class IntegrationContextImpl implements IntegrationContext {
         return Boolean.TRUE.equals(this.ephemeralVariables);
     }
 
+    @Override
+    public boolean hasInboundVariables() {
+        return inBoundVariables != null && !inBoundVariables.isEmpty();
+    }
+
+    @Override
+    public boolean hasOutboundVariables() {
+        return outBoundVariables != null && !outBoundVariables.isEmpty();
+    }
+
+    @Override
     public void clearOutBoundVariables() {
         this.outBoundVariables.clear();
     }
 
+    @Override
     public void clearInBoundVariables() {
         this.inBoundVariables.clear();
     }
