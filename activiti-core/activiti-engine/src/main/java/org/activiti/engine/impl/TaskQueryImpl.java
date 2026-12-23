@@ -1553,6 +1553,14 @@ public class TaskQueryImpl extends AbstractVariableQueryImpl<TaskQuery, Task> im
         return orQueryObjects;
     }
 
+    public boolean isAnyOrQueryObjectWithCandidateGroups() {
+        return orQueryObjects != null && orQueryObjects.stream().anyMatch(o -> o.candidateGroups != null && !o.candidateGroups.isEmpty());
+    }
+
+    public boolean isAnyOrQueryObjectWithInvolvedGroups() {
+        return orQueryObjects != null && orQueryObjects.stream().anyMatch(o -> o.involvedGroups != null && !o.involvedGroups.isEmpty());
+    }
+
     public void setOrQueryObjects(List<TaskQueryImpl> orQueryObjects) {
         this.orQueryObjects = orQueryObjects;
     }
