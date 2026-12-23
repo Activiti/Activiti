@@ -544,6 +544,7 @@ public class TaskEntityImpl extends VariableScopeImpl implements TaskEntity, Ser
         this.execution = execution;
     }
 
+    @Override
     public void setProcessInstanceId(String processInstanceId) {
         this.processInstanceId = processInstanceId;
     }

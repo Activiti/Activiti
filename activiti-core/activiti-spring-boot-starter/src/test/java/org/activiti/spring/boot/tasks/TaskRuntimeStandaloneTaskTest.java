@@ -21,11 +21,15 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.activiti.api.process.model.ProcessInstance;
+import org.activiti.api.process.model.builders.ProcessPayloadBuilder;
+import org.activiti.api.process.runtime.ProcessRuntime;
 import org.activiti.api.runtime.shared.query.Page;
 import org.activiti.api.runtime.shared.query.Pageable;
 import org.activiti.api.task.model.Task;
 import org.activiti.api.task.model.builders.TaskPayloadBuilder;
 import org.activiti.api.task.runtime.TaskRuntime;
+import org.activiti.engine.TaskService;
 import org.activiti.spring.boot.RuntimeTestConfiguration;
 import org.activiti.spring.boot.security.util.SecurityUtil;
 import org.activiti.spring.boot.test.util.TaskCleanUpUtil;
@@ -39,6 +43,12 @@ public class TaskRuntimeStandaloneTaskTest {
 
     @Autowired
     private TaskRuntime taskRuntime;
+
+    @Autowired
+    private ProcessRuntime processRuntime;
+
+    @Autowired
+    private TaskService taskService;
 
     @Autowired
     private SecurityUtil securityUtil;
@@ -241,5 +251,29 @@ public class TaskRuntimeStandaloneTaskTest {
         );
 
         assertThat(throwable).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    public void createStandaloneTaskWithProcessInstanceIdPersistsIt() {
+        securityUtil.logInAs("garth");
+        ProcessInstance process = processRuntime.start(
+            ProcessPayloadBuilder.start().withProcessDefinitionKey("SingleTaskProcess").build()
+        );
+
+        Task created = taskRuntime.create(
+            TaskPayloadBuilder.create()
+                .withName("atask")
+                .withAssignee("garth")
+                .withProcessInstanceId(process.getId())
+                .build()
+        );
+
+        assertThat(created.getProcessInstanceId()).isEqualTo(process.getId());
+        assertThat(
+            taskService.createTaskQuery().taskId(created.getId()).singleResult().getProcessInstanceId()
+        ).isEqualTo(process.getId());
+
+        taskRuntime.complete(TaskPayloadBuilder.complete().withTaskId(created.getId()).build());
+        processRuntime.delete(ProcessPayloadBuilder.delete().withProcessInstance(process).build());
     }
 }

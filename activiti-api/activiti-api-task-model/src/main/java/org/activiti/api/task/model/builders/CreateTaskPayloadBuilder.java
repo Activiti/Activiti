@@ -31,6 +31,7 @@ public class CreateTaskPayloadBuilder {
     private List<String> candidateUsers = new ArrayList<>();
     private String parentTaskId;
     private String formKey;
+    private String processInstanceId;
 
     public CreateTaskPayloadBuilder withName(String name) {
         this.name = name;
@@ -64,6 +65,11 @@ public class CreateTaskPayloadBuilder {
 
     public CreateTaskPayloadBuilder withFormKey(String formKey) {
         this.formKey = formKey;
+        return this;
+    }
+
+    public CreateTaskPayloadBuilder withProcessInstanceId(String processInstanceId) {
+        this.processInstanceId = processInstanceId;
         return this;
     }
 
@@ -103,7 +109,8 @@ public class CreateTaskPayloadBuilder {
             candidateGroups,
             candidateUsers,
             parentTaskId,
-            formKey
+            formKey,
+            processInstanceId
         );
     }
 }
