@@ -456,4 +456,57 @@ public class TaskInvolvementTest extends PluggableActivitiTestCase {
             }
         }
     }
+
+    public void testTaskInvolvingGroupsShouldReturnSameTaskOnlyOnce() {
+        String group1 = "group1";
+        String group2 = "group2";
+
+        Task task = taskService.newTask();
+        taskService.saveTask(task);
+        taskService.addGroupIdentityLink(task.getId(), group1, IdentityLinkType.PARTICIPANT);
+        taskService.addGroupIdentityLink(task.getId(), group2, IdentityLinkType.PARTICIPANT);
+
+        assertThat(
+            taskService.createTaskQuery().taskInvolvedGroupsIn(List.of(group1, group2)).count()
+        ).isEqualTo(1);
+
+        taskService.deleteTask(task.getId());
+        historyService.deleteHistoricTaskInstance(task.getId());
+    }
+
+    public void testTaskInvolvingDuplicateGroupsShouldReturnSameTaskOnlyOnce() {
+        String group1 = "group1";
+        String duplicatedGroup = "duplicatedGroup";
+
+        Task task = taskService.newTask();
+        taskService.saveTask(task);
+        taskService.addGroupIdentityLink(task.getId(), group1, IdentityLinkType.PARTICIPANT);
+        taskService.addGroupIdentityLink(task.getId(), duplicatedGroup, IdentityLinkType.PARTICIPANT);
+        taskService.addGroupIdentityLink(task.getId(), duplicatedGroup, IdentityLinkType.PARTICIPANT);
+
+        assertThat(
+            taskService.createTaskQuery().taskInvolvedGroupsIn(List.of(group1, duplicatedGroup)).count()
+        ).isEqualTo(1);
+
+        taskService.deleteTask(task.getId());
+        historyService.deleteHistoricTaskInstance(task.getId());
+    }
+
+    public void testTaskInvolvingGroupsShouldReturnNoTaskIfNoMatch() {
+        String group1 = "group1";
+        String group2 = "group2";
+        String otherGroup = "otherGroup";
+
+        Task task = taskService.newTask();
+        taskService.saveTask(task);
+        taskService.addGroupIdentityLink(task.getId(), group1, IdentityLinkType.PARTICIPANT);
+        taskService.addGroupIdentityLink(task.getId(), group2, IdentityLinkType.PARTICIPANT);
+
+        assertThat(
+            taskService.createTaskQuery().taskInvolvedGroupsIn(List.of(otherGroup)).count()
+        ).isEqualTo(0);
+
+        taskService.deleteTask(task.getId());
+        historyService.deleteHistoricTaskInstance(task.getId());
+    }
 }
