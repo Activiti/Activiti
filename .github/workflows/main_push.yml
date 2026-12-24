@@ -22,6 +22,7 @@ jobs:
       actions: write
       checks: write
       contents: read
+      pull-requests: read
     outputs:
       skip: ${{ steps.dependabot.outputs.result }}
     steps:
@@ -30,7 +31,7 @@ jobs:
         id: dependabot
         uses: Alfresco/alfresco-build-tools/.github/actions/github-pr-check-metadata@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
         with:
-          gh-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          gh-token: ${{ github.token }}
           actor: "dependabot[bot]"
           label: github_actions
       - name: pre-commit
@@ -53,10 +54,20 @@ jobs:
     outputs:
       version: ${{ steps.tag.outputs.version }}
     steps:
+      # The tag must be pushed with an App token (not GITHUB_TOKEN) so that it
+      # triggers create-github-prerelease.yaml.
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
 
       # maven-tag runs Maven with --settings settings.xml, so its mirror needs Cloudsmith credentials.
       - name: Authenticate with Cloudsmith
@@ -146,7 +157,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.create-tag.outputs.version }}
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
 
       - name: Get branch name
         uses: Alfresco/alfresco-build-tools/.github/actions/get-branch-name@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
@@ -159,6 +169,20 @@ jobs:
           email: ${{ vars.HXPS_GIT_EMAIL }}
           global: "true"
 
+      # Downstream repo from .jx/updatebot*.yaml; keep in sync.
+      - name: Create GitHub App token
+        id: app-token
+        if: ${{ env.BRANCH_NAME == 'develop' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: Activiti
+          repositories: activiti-cloud
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
       - name: Propagate
         uses: Alfresco/alfresco-build-tools/.github/actions/jx-updatebot-pr@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
         if: ${{ env.BRANCH_NAME == 'develop' }}
@@ -169,8 +193,8 @@ jobs:
           auto-merge: "true"
           labels: ${{ env.DEVELOPMENT_BRANCH }}
           base-branch-name: ${{ env.DEVELOPMENT_BRANCH }}
-          git-username: ${{ vars.HXPS_GIT_USERNAME }}
-          git-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          git-username: x-access-token
+          git-token: ${{ steps.app-token.outputs.token }}
           git-author-name: ${{ vars.HXPS_GIT_USERNAME }}
           git-author-email: ${{ vars.HXPS_GIT_EMAIL }}
           gpg-private-key: ${{ secrets.HXPS_GIT_COMMIT_SIGNING_PRIVATE_KEY }}
