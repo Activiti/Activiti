@@ -22,9 +22,20 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Downstream repo from .jx/updatebot*.yaml; keep in sync.
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          owner: Activiti
+          repositories: activiti-cloud
+          permission-pull-requests: write
+          permission-issues: write
       - name: Close downstream preview PRs for this source PR only
         uses: Alfresco/alfresco-build-tools/.github/actions/github-close-orphaned-preview-prs@bc83ce4d3adcca77baf64c2974584bc1209b7104 # 19.27.1
         with:
           source-pr-number: ${{ github.event.pull_request.number }}
           source-pr-state: ${{ github.event.pull_request.state }}
-          github-token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          github-token: ${{ steps.app-token.outputs.token }}

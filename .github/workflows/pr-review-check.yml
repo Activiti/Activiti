@@ -13,11 +13,45 @@ on:
 permissions:
   contents: read
 
+env:
+  DEPENDABOT_CREATOR: 'dependabot[bot]'
+  TRIGGER_LABELS: '["CI", "preview", "skip-tests"]'
+  MILESTONE_NAME: 'Validating'
+
+# Inlined from Alfresco/alfresco-build-tools/.github/workflows/pr-review-check.yml (v19.27.1)
+# so the steps can use a GitHub App token: a token minted in this workflow
+# cannot be passed to a reusable workflow as a secret.
 jobs:
   check:
-    uses: Alfresco/alfresco-build-tools/.github/workflows/pr-review-check.yml@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
-    with:
-      trigger-labels: '["CI", "preview", "skip-tests"]'
-      milestone-name: 'Validating'
-    secrets:
-      BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+    if: github.secret_source != 'None'
+    runs-on: ubuntu-latest
+    steps:
+      # Must not be GITHUB_TOKEN: the milestone/label change and the auto-merge
+      # have to trigger a new CI build.
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - name: Trigger validation on approval
+        if: github.event_name == 'pull_request_review'
+        uses: Alfresco/alfresco-build-tools/.github/actions/github-trigger-approved-pr@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
+        with:
+          creator: ${{ env.DEPENDABOT_CREATOR }}
+          github-token: ${{ steps.app-token.outputs.token }}
+          milestone-on-approval: ${{ env.MILESTONE_NAME }}
+          auto-merge-on-approval: true
+
+      - name: Trigger validation on labeling when token is not readonly and milestone is set
+        if: github.event_name == 'pull_request' && github.event.action == 'labeled' && github.secret_source == 'Actions'
+        uses: Alfresco/alfresco-build-tools/.github/actions/github-trigger-labeled-pr@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          labels: ${{ env.TRIGGER_LABELS }}
+          milestone: ${{ env.MILESTONE_NAME }}
+          force-trigger: true

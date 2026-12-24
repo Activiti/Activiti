@@ -156,10 +156,30 @@ Running on GH Actions.
 
 For Dependabot PRs to be validated by CI, the label "CI" should be added to the PR.
 
+Requires the following variables to be set:
+
+| Name                 | Description                                   |
+| -------------------- | --------------------------------------------- |
+| BOT_APP_CLIENT_ID    | Client ID of the `activiti-ci-bot` GitHub App |
+| CLOUDSMITH_NAMESPACE | Cloudsmith namespace for Maven artifacts      |
+| HXPS_GIT_USERNAME    | Git author name for propagation commits       |
+| HXPS_GIT_EMAIL       | Git author email for propagation commits      |
+
 Requires the following secrets to be set:
 
-| Name                         | Description                        |
-| ---------------------------- | ---------------------------------- |
-| BOT_GITHUB_TOKEN             | Token to launch other builds on GH |
-| BOT_GITHUB_USERNAME          | Username to issue propagation PRs  |
-| SLACK_NOTIFICATION_BOT_TOKEN | Token to notify slack on failure   |
+| Name                                | Description                                     |
+| ----------------------------------- | ----------------------------------------------- |
+| BOT_APP_PRIVATE_KEY                 | Private key of the `activiti-ci-bot` GitHub App |
+| BOT_GITHUB_USERNAME                 | Git author name for release commits             |
+| HXPS_GIT_COMMIT_SIGNING_PRIVATE_KEY | GPG key to sign propagation commits             |
+| HXPS_GIT_COMMIT_SIGNING_FINGERPRINT | Fingerprint of the GPG signing key              |
+| SONAR_TOKEN                         | SonarCloud token                                |
+| TEAMS_NOTIFICATION_WORKFLOW_WEBHOOK | Teams webhook to notify on failure              |
+
+The workflows use short-lived tokens of the `activiti-ci-bot` GitHub App where
+`GITHUB_TOKEN` is not enough: to push release tags (so they trigger the
+pre-release workflow), to set the `Validating` milestone and enable auto-merge,
+and to open and close propagation pull requests in `activiti-cloud`. The App must
+be installed on this repository and on `activiti-cloud` with read and write access
+to Contents, Pull requests and Issues. `BOT_APP_CLIENT_ID` and
+`BOT_APP_PRIVATE_KEY` are set at the Activiti organization level.
