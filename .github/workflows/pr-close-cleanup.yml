@@ -11,7 +11,7 @@ jobs:
       actions: write
     runs-on: ubuntu-latest
     steps:
-      - uses: Alfresco/alfresco-build-tools/.github/actions/gh-cache-cleanup-on-merge@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
+      - uses: Alfresco/alfresco-build-tools/.github/actions/gh-cache-cleanup-on-merge@7d839b9f0014fee28117769d15be7d7201263371 # v19.28.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Close downstream preview PRs for this source PR only
-        uses: Alfresco/alfresco-build-tools/.github/actions/github-close-orphaned-preview-prs@bc83ce4d3adcca77baf64c2974584bc1209b7104 # 19.27.1
+        uses: Alfresco/alfresco-build-tools/.github/actions/github-close-orphaned-preview-prs@7d839b9f0014fee28117769d15be7d7201263371 # 19.28.0
         with:
           source-pr-number: ${{ github.event.pull_request.number }}
           source-pr-state: ${{ github.event.pull_request.state }}
