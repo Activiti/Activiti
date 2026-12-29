@@ -26,7 +26,7 @@ jobs:
           java-version: "25"
           distribution: "corretto"
       - name: Set up Maven ${{ env.MAVEN_VERSION }}
-        uses: Alfresco/alfresco-build-tools/.github/actions/setup-maven@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
+        uses: Alfresco/alfresco-build-tools/.github/actions/setup-maven@7d839b9f0014fee28117769d15be7d7201263371 # v19.28.0
         with:
           version: ${{ env.MAVEN_VERSION }}
       - name: Submit Dependency Graph

@@ -17,7 +17,7 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - uses: Alfresco/alfresco-build-tools/.github/actions/github-upsert-comment@bc83ce4d3adcca77baf64c2974584bc1209b7104 # v19.27.1
+      - uses: Alfresco/alfresco-build-tools/.github/actions/github-upsert-comment@7d839b9f0014fee28117769d15be7d7201263371 # v19.28.0
         with:
           comment-identifier: supply-chain-review-instructions
           comment-body: |
