@@ -326,4 +326,44 @@ public class ProcessVariablesInitiatorIT {
                 .hasMessageContaining("as variables fail type validation - unmappedOutcome");
         }
     }
+
+    @Test
+    public void calculateOutputVariablesShouldKeepDeclaredUnmappedVariablesWhenOutputMappingExists() throws Exception {
+        try (
+            InputStream inputStream = Thread.currentThread()
+                .getContextClassLoader()
+                .getResourceAsStream("processes/start-output-mapping-extensions.json")
+        ) {
+            ProcessExtensionModel extension = reader.read(inputStream);
+            Extension processExtension = extension.getExtensions("Process_startOutputMapping");
+
+            ProcessDefinition processDefinition = mock(ProcessDefinition.class);
+            given(processExtensionService.getExtensionsFor(processDefinition)).willReturn(processExtension);
+            given(processExtensionService.getExtensionsForId("process-definition-id")).willReturn(processExtension);
+            given(processExtensionService.hasExtensionsFor(processDefinition)).willReturn(true);
+            given(processDefinition.getId()).willReturn("process-definition-id");
+            given(processDefinition.getKey()).willReturn("Process_startOutputMapping");
+
+            StartEvent startEvent = new StartEvent();
+            startEvent.setId("startEvent");
+
+            Map<String, Object> variables = processVariablesInitiator.calculateOutputVariables(
+                map(
+                    "approvalOutcome",
+                    map("id", "approved", "name", "Approved"),
+                    "contents",
+                    java.util.List.of(singletonMap("sys_id", "123")),
+                    "undeclaredFormField",
+                    "ignored"
+                ),
+                processDefinition,
+                startEvent
+            );
+
+            assertThat(variables)
+                .containsEntry("approvalOutcome", "Approved")
+                .containsEntry("contents", java.util.List.of(singletonMap("sys_id", "123")))
+                .doesNotContainKey("undeclaredFormField");
+        }
+    }
 }

@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.activiti.bpmn.model.FlowElement;
 import org.activiti.engine.ActivitiException;
 import org.activiti.engine.impl.bpmn.behavior.MappingExecutionContext;
@@ -111,17 +112,33 @@ public class ProcessVariablesInitiator extends ProcessInstanceHelper {
                     Optional.ofNullable(variables).orElse(emptyMap())
                 );
                 calculateOutPutVariables.keySet().forEach(unmappedVariables::remove);
-                validateVariableTypes(
-                    processDefinition,
-                    unmappedVariables,
-                    processExtensionService.getExtensionsFor(processDefinition).getProperties()
-                );
-                processVariables = calculateOutPutVariables;
+                Map<String, VariableDefinition> declaredProcessVariables = processExtensionService
+                    .getExtensionsFor(processDefinition)
+                    .getProperties();
+                validateVariableTypes(processDefinition, unmappedVariables, declaredProcessVariables);
+                processVariables = retainDeclaredProcessVariables(declaredProcessVariables, unmappedVariables);
+                processVariables.putAll(calculateOutPutVariables);
             }
 
             processVariables = calculateVariablesFromExtensionFile(processDefinition, processVariables);
         }
         return processVariables;
+    }
+
+    private Map<String, Object> retainDeclaredProcessVariables(
+        Map<String, VariableDefinition> declaredProcessVariables,
+        Map<String, Object> unmappedVariables
+    ) {
+        // Variables declared as process properties and not produced by the mapping must survive:
+        // the mapping only overrides the variables it explicitly targets.
+        Set<String> declaredProcessVariablesNames = declaredProcessVariables
+            .values()
+            .stream()
+            .map(VariableDefinition::getName)
+            .collect(Collectors.toSet());
+        Map<String, Object> declaredVariables = new HashMap<>(unmappedVariables);
+        declaredVariables.keySet().retainAll(declaredProcessVariablesNames);
+        return declaredVariables;
     }
 
     private Map<String, Object> processVariables(
