@@ -16,6 +16,7 @@
 package org.activiti.runtime.api.impl;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.activiti.api.model.shared.model.VariableInstance;
@@ -39,7 +40,11 @@ import org.activiti.api.task.model.payloads.GetTasksPayload;
 import org.activiti.api.task.model.payloads.ReleaseTaskPayload;
 import org.activiti.api.task.model.payloads.UpdateTaskPayload;
 import org.activiti.api.task.model.payloads.UpdateTaskVariablePayload;
+import org.activiti.api.task.model.results.TaskAssignmentResult;
 import org.activiti.api.task.runtime.TaskAdminRuntime;
+import org.activiti.engine.ActivitiException;
+import org.activiti.engine.ActivitiIllegalArgumentException;
+import org.activiti.engine.ActivitiObjectNotFoundException;
 import org.activiti.engine.TaskService;
 import org.activiti.engine.task.IdentityLink;
 import org.activiti.engine.task.IdentityLinkType;
@@ -47,11 +52,16 @@ import org.activiti.engine.task.TaskQuery;
 import org.activiti.runtime.api.model.impl.APITaskConverter;
 import org.activiti.runtime.api.model.impl.APIVariableInstanceConverter;
 import org.activiti.runtime.api.query.impl.PageImpl;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @PreAuthorize("hasAnyRole('ACTIVITI_ADMIN','APPLICATION_MANAGER')")
 public class TaskAdminRuntimeImpl implements TaskAdminRuntime {
+
+    private static final Logger logger = LoggerFactory.getLogger(TaskAdminRuntimeImpl.class);
 
     private final TaskService taskService;
 
@@ -215,6 +225,53 @@ public class TaskAdminRuntimeImpl implements TaskAdminRuntime {
     private Task assign(String taskId, String assignee) {
         taskService.setAssignee(taskId, assignee);
         return task(taskId);
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Override
+    public List<TaskAssignmentResult> assignMultipleWithResults(AssignTasksPayload assignTasksPayload) {
+        if (assignTasksPayload == null || assignTasksPayload.getTaskIds() == null) {
+            return List.of();
+        }
+        return new LinkedHashSet<>(assignTasksPayload.getTaskIds())
+            .stream()
+            .map(taskId -> assignWithResult(taskId, assignTasksPayload.getAssignee()))
+            .toList();
+    }
+
+    private TaskAssignmentResult assignWithResult(String taskId, String assignee) {
+        try {
+            taskService.setAssignee(taskId, assignee);
+        } catch (RuntimeException exception) {
+            return assignmentFailure(taskId, exception);
+        }
+        try {
+            return TaskAssignmentResult.success(taskId, task(taskId));
+        } catch (RuntimeException _) {
+            return TaskAssignmentResult.success(taskId, null);
+        }
+    }
+
+    private TaskAssignmentResult assignmentFailure(String taskId, RuntimeException exception) {
+        TaskAssignmentResult.ErrorType errorType = errorTypeOf(exception);
+        if (errorType == TaskAssignmentResult.ErrorType.UNEXPECTED) {
+            logger.error("Unexpected error while assigning task {}", taskId, exception);
+            return TaskAssignmentResult.failure(taskId, errorType, "Unexpected error while assigning task " + taskId);
+        }
+        return TaskAssignmentResult.failure(taskId, errorType, exception.getMessage());
+    }
+
+    private TaskAssignmentResult.ErrorType errorTypeOf(RuntimeException exception) {
+        if (exception instanceof ActivitiObjectNotFoundException || exception instanceof NotFoundException) {
+            return TaskAssignmentResult.ErrorType.NOT_FOUND;
+        }
+        if (exception instanceof ActivitiIllegalArgumentException) {
+            return TaskAssignmentResult.ErrorType.INVALID_ARGUMENT;
+        }
+        if (exception instanceof ActivitiException || exception instanceof IllegalStateException) {
+            return TaskAssignmentResult.ErrorType.INVALID_STATE;
+        }
+        return TaskAssignmentResult.ErrorType.UNEXPECTED;
     }
 
     @Override

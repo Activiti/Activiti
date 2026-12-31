@@ -33,6 +33,7 @@ import org.activiti.api.task.model.payloads.GetTasksPayload;
 import org.activiti.api.task.model.payloads.ReleaseTaskPayload;
 import org.activiti.api.task.model.payloads.UpdateTaskPayload;
 import org.activiti.api.task.model.payloads.UpdateTaskVariablePayload;
+import org.activiti.api.task.model.results.TaskAssignmentResult;
 
 /**
  * All the methods require an authenticated Admin user
@@ -104,6 +105,8 @@ public interface TaskAdminRuntime {
     Task assign(AssignTaskPayload assignTaskPayload);
 
     Page<Task> assignMultiple(AssignTasksPayload assignTasksPayload);
+
+    List<TaskAssignmentResult> assignMultipleWithResults(AssignTasksPayload assignTasksPayload);
 
     void addCandidateUsers(CandidateUsersPayload candidateUsersPayload);
     void deleteCandidateUsers(CandidateUsersPayload candidateUsersPayload);
